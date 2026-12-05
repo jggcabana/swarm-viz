@@ -140,24 +140,34 @@ interface EventBase {
   at: Iso8601;
 }
 
+/** Every field optional and explicitly `undefined`-able (exactOptionalPropertyTypes). */
+type Patch<T> = { [K in keyof T]?: T[K] | undefined };
+
 /** Patch semantics: `id` required, other fields merged; `undefined` leaves a field unchanged. */
-export type MachinePatch = Partial<Omit<MachineData, 'agents'>> & { id: EntityId };
-export type AgentPatch = Partial<Omit<AgentData, 'agents'>> & { id: EntityId };
+export type MachinePatch = Patch<Omit<MachineData, 'agents' | 'id'>> & { id: EntityId };
+export type AgentPatch = Patch<Omit<AgentData, 'agents' | 'id'>> & { id: EntityId };
 
 export type FleetEvent =
   | (EventBase & { type: 'machine-upsert'; machine: MachinePatch })
   | (EventBase & { type: 'machine-remove'; machineId: EntityId })
+  /** Status online; lastSeenAt = max(lastSeenAt, at), so a late beat never ages a machine. */
   | (EventBase & { type: 'heartbeat'; machineId: EntityId; simulated?: boolean })
   /** parentId absent = top-level agent of the machine. */
   | (EventBase & { type: 'agent-upsert'; machineId: EntityId; parentId?: EntityId; agent: AgentPatch })
   | (EventBase & { type: 'agent-remove'; agentId: EntityId })
+  /** Sets status and replaces statusLabel (absent clears it, so a stale label never outlives its status). */
   | (EventBase & { type: 'agent-status'; agentId: EntityId; status: AgentStatus; statusLabel?: string })
+  /** Exclusive: the task leaves any other agent that held it. */
   | (EventBase & { type: 'lease'; agentId: EntityId; task: TaskRef })
-  | (EventBase & { type: 'complete'; taskId: EntityId })
-  | (EventBase & { type: 'fail'; taskId: EntityId })
-  | (EventBase & { type: 'cancel'; taskId: EntityId })
+  /**
+   * Task events: `agentId`, when given, fences the event to that holder; reduce
+   * ignores and diagnoses it when another agent holds the task (superseded attempt).
+   */
+  | (EventBase & { type: 'complete'; taskId: EntityId; agentId?: EntityId })
+  | (EventBase & { type: 'fail'; taskId: EntityId; agentId?: EntityId })
+  | (EventBase & { type: 'cancel'; taskId: EntityId; agentId?: EntityId })
   /** Task returns to the queue; its chip leaves the agent. */
-  | (EventBase & { type: 'requeue'; taskId: EntityId })
+  | (EventBase & { type: 'requeue'; taskId: EntityId; agentId?: EntityId })
   | (EventBase & { type: 'message'; message: MessageData })
   | (EventBase & { type: 'message-ack'; messageId: EntityId });
 

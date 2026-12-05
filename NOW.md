@@ -1,8 +1,8 @@
 # NOW
-updated: 2026-12-05   by: commander
+updated: 2026-12-06   by: commander
 assignment: none
 branch: main
-state: SVZ-000 scaffold done. Paused by the owner before wave 1. Wave 1 briefs SVZ-001 to SVZ-004 are written and ready to launch.
+state: Wave 1 running. SVZ-001, SVZ-002 and SVZ-003 merged and pushed (4a06adb). SVZ-004 MODEL in deep review; SVZ-006 MOTION implementing. Wave-2 and wave-3 briefs written (SVZ-005 to SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
 
 ## Next (in order)
 
@@ -24,6 +24,20 @@ state: SVZ-000 scaffold done. Paused by the owner before wave 1. Wave 1 briefs S
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-001 LAYOUT merged** (700f21d, barrel 098b20a). Reviewer ACCEPT after one rework round:
+  - SPEC §7 followed literally: an absent `activeSubAgents` always exposes the dashed `+?` (the first cut drew it only with ≥3 listed). Hub drawn only with a worker machine or a COMMANDER_ID message (brief rule).
+  - Accepted expansion (reviewer concurred): optional `scale` and `positions` on the layout view, needed to test the SPEC §3 hand-tuned fixtures at S = 48 and 24.
+  - Painter's order by true x + y (SPEC), not lib.py's hub-first; only differs for machines with x + y < 0.
+  - Diff 709 lines vs 450 expected (1.6x), mostly spec and fixture volume; logged as justified. The fit's extra label margins (top 70, bottom 40, side 30 px) are not in the SPEC; proposal to tokenize them, kept for now.
+- **2026-12-06: SVZ-002 GLYPHS-WORLD merged.** Reviewer ACCEPT, no fixes. Slab LED at 0.62h (SPEC) not 0.5h (lib.py). Simulated fills both side faces with `face-left` under the dots, as lib.py does (SPEC is silent); kept, proposal open to give the right face its own token. Diff 944 vs 600 (1.57x), spec and required contact sheet; justified.
+- **2026-12-06: SVZ-003 GLYPHS-AGENT merged.** Reviewer ACCEPT, no fixes. `svz-busy` wraps body and eyes only (SPEC §12.5; lib.py bobs the whole creature). Selected keeps the stalled ring. Cancelled chips draw like leased; the fade is SVZ-006/005's job. Diff ≈1086 excluding sheets and snapshots (1.2x).
+- **2026-12-06: glyph barrel is curated** (`fleet/glyphs/index.ts`). Contact-sheet builders and helpers stay private; `FORMS` and `MachineForm` are exported once, from layout and model. Reversible.
+- **2026-12-06: motion contract added** (`fleet/motion/types.ts`, commander-owned): PlanMotion, Timeline, MotionFrame, sprites and DrawKeys. It lets SVZ-006 (pure timelines) and SVZ-005 (scene, injects `planMotion`) run in parallel. ScreenPoint is shared with the layout. Reversible.
+- **2026-12-06: visual check of the contact sheets** in the browser pane: the SVZ-002 and SVZ-003 dark sheets render every form × state and all ten agent statuses with distinct shape and pose. The reference artboards open without their stylesheet in the pane (black silhouettes), so the comparison was of silhouettes and proportions only; colour fidelity rests on the token-only paint tests. NOT verified: pixel comparison against reference/.
+- **2026-12-06: worktrees are cut from origin/main**, not local main. Push before launching a worker so its base includes the latest merge (SVZ-004 is based on a69a289; it merges cleanly).
+- **2026-12-06: the SVZ-001 rework ran briefly as a fourth concurrent agent** (a few minutes of handoff and spec fixes). Logged against the max-3 rule.
+- **2026-12-06: wave-2/3 briefs.** SVZ-005 RENDER (effort high, reviewer-deep) depends on SVZ-001 to SVZ-004 and injects the planner; SVZ-006 MOTION needs only the contract; SVZ-007 RELAY depends on SVZ-004; SVZ-008 WRAPPERS on SVZ-005/006; SVZ-009 SHOWCASE on SVZ-007/008; DCK-031 pilots `<svz-fleet>` in Deck via local `file:` deps after SVZ-008. Rejected: one RENDER+MOTION brief (too large, and it serializes the wave).
 
 - **2026-12-05 (owner): SVG-first for Fleet.** The owner chose it in the planning session and confirmed it in a side chat ("Yes, use SVG"), relayed by that session.
   - Why: the Claude Design output is a flat isometric drawing with a fixed camera, painter's-order depth, flat faces, 1 px lines, dashes, hatching and CSS-var tokens. lib.py already emits SVG paths. Agents can be focusable elements (SPEC §15.9). There is no WebGL context, it's SSR-safe and jsdom-testable, and the scale is about 60 agents.
