@@ -30,12 +30,29 @@ function el<K extends keyof HTMLElementTagNameMap>(tag: K, cls: string, text?: s
   return e;
 }
 
-function svgBox(list: DisplayList, half: number, size: number): HTMLElement {
+/** Largest horizontal extent (px from the origin) of the rects in a list. */
+function halfWidth(list: DisplayList): number {
+  let h = 0;
+  for (const it of list) {
+    if (it.kind === 'rect') h = Math.max(h, Math.abs(it.x), Math.abs(it.x + it.w));
+    else if (it.kind === 'group') h = Math.max(h, halfWidth(it.items));
+  }
+  return h;
+}
+
+/** An inline SVG at `scale` px per unit; the viewBox is `half` units each side of the origin. */
+function svgBox(list: DisplayList, half: number, scale: number): HTMLElement {
   const wrap = el('span', 'svz-card-glyph');
+  const size = half * 2 * scale;
   wrap.innerHTML =
     `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="${-half} ${-half} ${half * 2} ${half * 2}" aria-hidden="true">` +
     `${toSvgMarkup(list)}</svg>`;
   return wrap;
+}
+
+/** The mark tile at true 2x, widened for ascii tiles, with 1 unit of room for the stroke. */
+function markBox(list: DisplayList): HTMLElement {
+  return svgBox(list, Math.max(5.5, halfWidth(list)) + 1, 2);
 }
 
 const unknown = (): HTMLElement => {
@@ -49,7 +66,9 @@ export function leaseText(expiresAt: number | undefined, now: number): string | 
   const ms = expiresAt - now;
   if (ms <= 0) return 'lease expired';
   const s = Math.ceil(ms / 1000);
-  return `lease ${s < 60 ? `${s}s` : s < 3600 ? `${Math.ceil(s / 60)}m` : `${Math.floor(s / 3600)}h ${Math.ceil((s % 3600) / 60)}m`} left`;
+  if (s < 60) return `lease ${s}s left`;
+  const m = Math.ceil(s / 60);
+  return `lease ${m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`} left`;
 }
 
 function subLine(a: AgentState, state: FleetState): string {
@@ -92,23 +111,23 @@ export function renderCard(overlay: HTMLElement, target: { id: string; compact: 
         ...stateGlyph(a.status),
       ],
       7,
-      14,
+      1,
     ),
     document.createTextNode(`${statusWord(a.status)}${stale ? ' · stale' : ''}`),
   );
   const head = el('div', 'svz-card-head');
   const titles = el('div', 'svz-card-titles');
-  titles.append(el('div', 'svz-card-title', `${machine?.label ?? a.machineId} / ${isCtl ? 'controller' : a.label}`));
+  titles.append(el('div', 'svz-card-title', `${machine?.label ?? a.machineId} / ${a.roleLabel ?? a.label}`));
   if (!target.compact) titles.append(el('div', 'svz-card-sub', subLine(a, env.state)));
-  head.append(...(isCtl && !target.compact ? [svgBox(markTile(a.provider, set, env.opts.renderMark?.(a.provider, set) ?? null), 6.5, 22)] : []), titles);
+  head.append(...(isCtl && !target.compact ? [markBox(markTile(a.provider, set, env.opts.renderMark?.(a.provider, set) ?? null))] : []), titles);
   if (!target.compact) head.append(pill);
   card.append(head);
 
   const task = a.task;
-  const taskText = task ? [task.ref ?? task.id, leaseText(task.leaseExpiresAt, env.now)].filter(Boolean).join(' · ') : 'none';
+  const taskText = task ? [task.ref ?? task.id, leaseText(task.leaseExpiresAt, env.now)].filter(Boolean).join(' · ') : undefined;
   if (target.compact) {
     const row = el('div', 'svz-card-line');
-    row.append(pill, document.createTextNode(` ${task ? taskText : ''}`));
+    row.append(pill, ...(taskText !== undefined ? [document.createTextNode(` ${taskText}`)] : [unknown()]));
     card.append(row, el('div', 'svz-card-line', a.runtimeLabel ?? [a.provider, a.modelLabel ?? a.model].filter(Boolean).join(' · ')));
   } else {
     const grid = el('div', 'svz-card-grid');

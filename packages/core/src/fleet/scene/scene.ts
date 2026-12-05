@@ -11,17 +11,18 @@ import type { SceneContext, VizScene, VizSceneFactory } from '../../runtime/type
 import { patch } from '../../svg/render.js';
 import { DENSITY_MACHINES, layoutFleet } from '../layout.js';
 import type { FleetLayout } from '../layout.js';
-import type { PlanMotion } from '../motion/types.js';
+import type { MotionFrame, PlanMotion, RunningTimeline } from '../motion/types.js';
 import type { FleetOptions } from '../types.js';
 import { buildAnchors } from './anchors.js';
 import { renderCard } from './card.js';
 import { agentLabel, describeFleet, machineAriaLabel } from './describe.js';
 import { drawGround, drawLabels, drawRoads, drawTravellers, drawWorld } from './draw.js';
 import type { DrawInput } from './draw.js';
-import { RunningSet } from './running.js';
+import { planMotion as realPlanMotion } from '../motion/plan.js';
+import { isIdle, sampleAll, startAll } from '../motion/running.js';
 
 export interface FleetSceneDeps {
-  /** SVZ-006 `planMotion`, injected so the scene does not import it. */
+  /** The motion planner. Default: SVZ-006 `planMotion`; specs inject a stub. */
   planMotion: PlanMotion;
 }
 
@@ -39,8 +40,8 @@ function refOf(key: string | null): EntityRef | null {
 }
 const same = (a: EntityRef | null, b: EntityRef | null): boolean => (a === null || b === null ? a === b : keyOf(a) === keyOf(b));
 
-export function createFleetScene(deps: FleetSceneDeps): VizSceneFactory<FleetOptions> {
-  return () => new FleetScene(deps);
+export function createFleetScene(deps: Partial<FleetSceneDeps> = {}): VizSceneFactory<FleetOptions> {
+  return () => new FleetScene({ planMotion: deps.planMotion ?? realPlanMotion });
 }
 
 class FleetScene implements VizScene<FleetOptions> {
@@ -51,11 +52,12 @@ class FleetScene implements VizScene<FleetOptions> {
   private state!: FleetState;
   private layout!: FleetLayout;
   private stale = new Set<string>();
-  private running = new RunningSet();
+  private running: readonly RunningTimeline[] = [];
+  private motion: string | undefined;
   private lastT: Millis = 0;
   private sig = '';
   private hide = new Set<string>();
-  private fade: Record<string, number> = {};
+  private fade: Readonly<Record<string, number>> = {};
   private selected: EntityRef | null = null;
   private hovered: EntityRef | null = null;
   private current: string | null = null;
@@ -114,39 +116,59 @@ class FleetScene implements VizScene<FleetOptions> {
     const prev = this.state;
     this.state = state;
     this.relayout();
-    if (cues.length === 0 || prev === undefined) this.running.clear();
+    this.motion = ctx.options.motion;
+    if (cues.length === 0 || prev === undefined) this.running = [];
     else if (ctx.options.motion !== 'off') {
       const anchors = buildAnchors(this.layout);
       let cur = prev;
       for (const cue of cues) {
         const next = reduce(cur, cue);
-        this.running.add(this.deps.planMotion(cue, cur, next, anchors, ctx.motion, ctx.options.motion));
+        // reduce returns the same state for a no-op (fenced, duplicate, unknown target): nothing to animate.
+        if (next !== cur) {
+          const plans = this.deps.planMotion(cue, cur, next, anchors, ctx.motion, ctx.options.motion);
+          this.running = startAll(this.running, plans, this.lastT);
+        }
         cur = next;
       }
     }
-    if (this.running.size > 0) ctx.requestFrames();
-    this.applyHide(this.running.sample(this.lastT, false));
+    if (!isIdle(this.running)) ctx.requestFrames();
+    this.applyHide(this.sampleAt(this.lastT).frame);
     this.renderAll();
   }
 
   frame(t: Millis): boolean {
     this.lastT = t;
-    const s = this.running.sample(t);
-    const changed = this.applyHide(s);
-    if (changed) this.renderWorld();
-    patch(this.layers.travellers, drawTravellers(this.input(), s.sprites));
-    return this.running.size > 0;
+    const { frame } = this.sampleAt(t);
+    if (this.applyHide(frame)) this.renderWorld();
+    patch(this.layers.travellers, drawTravellers(this.input(), frame.sprites));
+    return !isIdle(this.running);
   }
 
   resize(): void {
-    this.running.clear();
-    this.applyHide({ hide: [], fade: {} });
+    this.stopMotion();
     this.relayout();
     this.renderAll();
   }
 
+  /** Options, theme or motion mode changed: re-layout the last state (stale labels follow staleAfterMs). */
   restyle(): void {
+    if (this.ctx.options.motion !== this.motion) {
+      this.motion = this.ctx.options.motion;
+      this.stopMotion();
+    }
+    this.relayout();
     this.renderAll();
+  }
+
+  private stopMotion(): void {
+    this.running = [];
+    this.applyHide({ hide: [], fade: undefined });
+  }
+
+  private sampleAt(t: Millis): { frame: MotionFrame } {
+    const s = sampleAll(this.running, t);
+    this.running = s.running;
+    return s;
   }
 
   focus(ref: EntityRef | null): void {
@@ -163,7 +185,7 @@ class FleetScene implements VizScene<FleetOptions> {
   dispose(): void {
     for (const f of this.off) f();
     this.off = [];
-    this.running.clear();
+    this.running = [];
     this.svg?.remove();
     this.overlay?.remove();
     this.restoreHost?.();
@@ -194,12 +216,12 @@ class FleetScene implements VizScene<FleetOptions> {
   }
 
   /** Store the hidden and faded keys; true when they changed. */
-  private applyHide(s: { hide: readonly string[]; fade: Record<string, number> }): boolean {
-    const sig = JSON.stringify([s.hide, s.fade]);
+  private applyHide(s: { hide: readonly string[]; fade?: Readonly<Record<string, number>> | undefined }): boolean {
+    const sig = JSON.stringify([s.hide, s.fade ?? {}]);
     if (sig === this.sig) return false;
     this.sig = sig;
     this.hide = new Set(s.hide);
-    this.fade = s.fade;
+    this.fade = s.fade ?? {};
     return true;
   }
 

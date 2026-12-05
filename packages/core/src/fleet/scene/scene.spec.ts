@@ -4,6 +4,7 @@ import { createViz } from '../../runtime/create-viz.js';
 import type { MotionTokens, VizHandle, VizOptions } from '../../runtime/types.js';
 import type { PlanMotion, Timeline } from '../motion/types.js';
 import type { FleetOptions } from '../types.js';
+import { leaseText } from './card.js';
 import { createFleetScene } from './scene.js';
 
 const NOW = Date.parse('2026-12-06T10:00:00Z');
@@ -29,6 +30,7 @@ const fleet = (): FleetData => ({
         {
           id: 'den-ctl',
           label: 'ctl',
+          roleLabel: 'controller',
           status: 'busy',
           provider: 'anthropic',
           modelLabel: 'Opus 5.5',
@@ -327,5 +329,84 @@ describe('Fleet scene: dispose', () => {
     expect(host.hasAttribute('data-motion')).toBe(false);
     add.mockRestore();
     remove.mockRestore();
+  });
+});
+
+describe('Fleet scene: rework regressions', () => {
+  const at = '2026-12-06T10:00:00Z';
+  const msg = (id: string): FleetEvent => ({
+    type: 'message',
+    at,
+    message: { id, from: 'commander', to: 'den', kind: 'status', sentAt: at, acked: false },
+  });
+
+  it('plans nothing for no-op events: fenced complete, a duplicate message, a heartbeat for an unknown machine', () => {
+    planMotion.mockReturnValue([timeline('x', [])]);
+    start();
+    viz.push({ type: 'complete', at, taskId: 't1', agentId: 'den-s1' }); // not the holder
+    viz.push({ type: 'heartbeat', at, machineId: 'ghost' });
+    expect(planMotion).not.toHaveBeenCalled();
+    expect(rafs.size).toBe(0);
+    viz.push(msg('m2'));
+    expect(planMotion).toHaveBeenCalledTimes(1);
+    viz.push(msg('m2'));
+    expect(planMotion).toHaveBeenCalledTimes(1);
+  });
+
+  it('switching to reduced or off clears running timelines and hides, then re-renders', () => {
+    planMotion.mockReturnValue([timeline('machine:den', ['agent:den-ctl'])]);
+    start();
+    viz.push({ type: 'heartbeat', at, machineId: 'den' });
+    expect(g('agent:den-ctl')!.children).toHaveLength(0);
+    viz.setOptions({ motion: 'reduced' });
+    expect(g('agent:den-ctl')!.children.length).toBeGreaterThan(0);
+    runRaf(100);
+    expect(host.querySelectorAll('[data-layer="travellers"] > g[opacity]')).toHaveLength(0);
+    viz.push({ type: 'heartbeat', at: '2026-12-06T10:00:05Z', machineId: 'den' });
+    viz.setOptions({ motion: 'off' });
+    expect(g('agent:den-ctl')!.children.length).toBeGreaterThan(0);
+  });
+
+  it('restyle re-runs the layout: lowering staleAfterMs shows the stale label', () => {
+    start({ staleAfterMs: 4 * 3600_000 });
+    const labels = (): string => host.querySelector('[data-layer="labels"]')!.textContent!;
+    expect(labels()).not.toContain('stale');
+    viz.setOptions({ staleAfterMs: 90_000 });
+    expect(labels()).toContain('stale · 1h');
+    expect(g('agent:attic-ctl')!.getAttribute('aria-label')).toContain('stale');
+  });
+
+  it('full motion with busy agents: zero frames after setData and after a push the planner ignores', () => {
+    planMotion.mockReturnValue([]);
+    start({ motion: 'full' });
+    expect(host.querySelector('.svz-busy')).not.toBeNull();
+    expect(rafs.size).toBe(0);
+    viz.push({ type: 'heartbeat', at, machineId: 'den' });
+    expect(planMotion).toHaveBeenCalledTimes(1);
+    expect(rafs.size).toBe(0);
+  });
+
+  it('lease text never reads 60m', () => {
+    expect(leaseText(NOW + 3541_000, NOW)).toBe('lease 1h 0m left');
+    expect(leaseText(NOW + 3000_000, NOW)).toBe('lease 50m left');
+    expect(leaseText(NOW + 30_000, NOW)).toBe('lease 30s left');
+    expect(leaseText(NOW - 1, NOW)).toBe('lease expired');
+  });
+
+  it('card: mark drawn at true 2x with room for wide tiles; absent task and roleLabel', () => {
+    start();
+    g('agent:den-ctl')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const mark = host.querySelector('.svz-card-head .svz-card-glyph svg')!;
+    expect(mark.getAttribute('width')).toBe('26'); // (11 + 2 stroke room) x 2
+    expect(host.querySelector('.svz-card-title')!.textContent).toBe('den-tower / controller');
+    g('agent:attic-ctl')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    expect(host.querySelector('.svz-card-title')!.textContent).toBe('attic-laptop / actl');
+    const task = Array.from(host.querySelectorAll('.svz-card-k')).find((k) => k.textContent === 'task')!;
+    expect(task.nextElementSibling!.textContent).toBe('?unknown');
+    viz.dispose();
+    start({ marks: 'ascii' });
+    g('agent:den-ctl')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    const wide = Number(host.querySelector('.svz-card-head .svz-card-glyph svg')!.getAttribute('width'));
+    expect(wide).toBeGreaterThan(26);
   });
 });

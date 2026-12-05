@@ -127,6 +127,28 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('createViz frame clock', () => {
+  it('a restart after the loop stopped does not add the idle gap', () => {
+    const f = fakeScene([true, false, false]);
+    const viz = createViz(document.createElement('div'), () => f.scene, {}, deps);
+    f.ctx.requestFrames();
+    runRaf(0);
+    runRaf(33);
+    expect(rafQueue.size).toBe(0);
+    f.ctx.requestFrames();
+    runRaf(60_000);
+    expect(f.times).toEqual([0, 33, 33]);
+    viz.dispose();
+  });
+
+  it('works with the default token reader (no deps)', () => {
+    const f = fakeScene();
+    const viz = createViz(document.createElement('div'), () => f.scene, {});
+    expect(f.ctx.motion.busy).toBeGreaterThan(0);
+    viz.dispose();
+  });
+});
+
 describe('createViz', () => {
   it('mounts, names the host from describe() and exposes motion state', () => {
     const f = fakeScene();

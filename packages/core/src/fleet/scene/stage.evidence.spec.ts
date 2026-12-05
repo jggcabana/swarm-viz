@@ -7,7 +7,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FleetData, MachineData } from '../../model/types.js';
 import { createViz } from '../../runtime/create-viz.js';
-import type { MotionTokens } from '../../runtime/types.js';
 import type { FleetOptions } from '../types.js';
 import { createFleetScene } from './scene.js';
 
@@ -85,12 +84,7 @@ function stage(theme: 'dark' | 'light', css: string): string {
   const host = document.createElement('div');
   host.getBoundingClientRect = () => ({ width: W, height: H }) as DOMRect;
   document.body.append(host);
-  const viz = createViz<FleetOptions>(
-    host,
-    createFleetScene({ planMotion: () => [] }),
-    { now: () => NOW },
-    { readMotionTokens: () => ({}) as MotionTokens },
-  );
+  const viz = createViz<FleetOptions>(host, createFleetScene(), { now: () => NOW });
   viz.setData(sample());
   const inner = host.querySelector('svg')!.innerHTML;
   viz.dispose();

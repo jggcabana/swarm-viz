@@ -4,6 +4,7 @@
  * while a scene reports motion in flight), pauses when hidden, names the host from describe() and
  * disposes everything. The scene owns its own surface inside the host.
  */
+import { parseMotionTokens } from '../fleet/motion/tokens.js';
 import { normalize } from '../model/normalize.js';
 import { reduce } from '../model/reduce.js';
 import type { EntityRef, FleetData, FleetEvent, FleetState, Millis } from '../model/types.js';
@@ -17,11 +18,18 @@ import type {
   VizSceneFactory,
 } from './types.js';
 
-/** Injected seams. The commander wires `readMotionTokens` to SVZ-006's `parseMotionTokens` at merge. */
+/** Injectable seams (specs). */
 export interface VizDeps {
   /** Read --svz-dur-* / --svz-ease-* from the host's computed style, with fallbacks. Never reads colour. */
   readMotionTokens(host: HTMLElement): MotionTokens;
 }
+
+const defaultDeps: VizDeps = {
+  readMotionTokens(host) {
+    const cs = getComputedStyle(host);
+    return parseMotionTokens((name) => cs.getPropertyValue(name));
+  },
+};
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
 const NAME_INTERVAL = 1000;
@@ -32,7 +40,7 @@ export function createViz<O extends object = object>(
   host: HTMLElement,
   sceneFactory: VizSceneFactory<O>,
   options: VizOptions & O,
-  deps: VizDeps,
+  deps: VizDeps = defaultDeps,
 ): VizHandle<O> {
   let opts = { ...options } as VizOptions & O;
   const mql = typeof matchMedia === 'function' ? matchMedia(REDUCED_QUERY) : undefined;
@@ -108,6 +116,7 @@ export function createViz<O extends object = object>(
     clock += lastTs === undefined ? 0 : Math.min(MAX_STEP, ts - lastTs);
     lastTs = ts;
     wanted = scene.frame(clock, ctx);
+    if (!wanted) lastTs = undefined; // a restart must not add the idle gap
     schedule();
   }
   const resetClockGap = (): void => {
