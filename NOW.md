@@ -2,7 +2,7 @@
 updated: 2026-12-06   by: commander
 assignment: none
 branch: main
-state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2: SVZ-005 and SVZ-006 merged; SVZ-007 RELAY in re-review. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
+state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (SVZ-005, SVZ-006, SVZ-007). Running: SVZ-008 WRAPPERS and SVZ-011 MOTION-FENCE/STALE-CLOCK. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
 
 ## Next (in order)
 
@@ -29,6 +29,13 @@ state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2: SVZ-005
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-007 RELAY merged** after two rework rounds with `reviewer-deep` (REWORK, REWORK, ACCEPT). Validation matches every `kind: event` fixture; both recordings replay with no reducer diagnostics (relay diagnostics only for the three recorded ResultRejected events).
+  - Honesty fixes from review: restores never resurrect a status the stream replaced (only heartbeat-driven exhaustion is restorable; operator control wins); the cursor advances only after mapping; the `identify()` hook is sandboxed to five keys.
+  - Never invent motion: renewals, TaskStarted and same-agent reassign reach the model as `agent-upsert`; only a genuinely new chip is a `lease` (ADR 0002 amendment).
+  - Accepted interim: one chip per agent with further leases held inside the adapter and promoted when the shown one ends; the promotion flies from the hub. SVZ-010 (heartbeat load) gives sub-agent work a visible home.
+  - Diff 1465 vs 800 (1.83x): review-directed work and the approved renewal expansion; reported.
+- **2026-12-06: `@swarmviz/relay` exports** `createRelayAdapter`, `validateEnvelope` and their types.
 
 - **2026-12-06: SVZ-005 RENDER merged** after one rework round (`reviewer-deep` REWORK, then ACCEPT). `createViz(host, sceneFactory, options, deps?)` and `createFleetScene(deps?)` default to the real SVZ-006 token parser and planner; the scene uses `fleet/motion/running.ts`. Exports wired: `createViz`, `VizDeps`, `createFleetScene`, `FleetSceneDeps`, `patch`, and `@swarmviz/core/styles.css`. Diff about 2266 lines excluding evidence (1.74x of 1300), grown mostly by review fixes; the card stayed in this brief (reviewer concurred). The handoff's lines on test count, required deps and uncancelled motion predate the rework; the code and this log are authoritative.
   - Folded into SVZ-011 (scope amended, expected_diff 380): the card shows ` · simulated` for simulated usage; the header falls back to the structural role word, not the agent label; a stale comment in create-viz.ts.
