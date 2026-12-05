@@ -73,4 +73,3 @@ export interface RelayCursor {
   /** Last applied sequence; zero before the first event. */
   sequence: number;
 }
-

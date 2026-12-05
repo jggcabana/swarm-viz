@@ -240,4 +240,3 @@ export function validateEnvelope(input: unknown): ValidationResult {
   const error = spec.rule(input)(input.payload);
   return error ? refuse('invalid-payload', `${envelope.eventType}: ${error}`) : { outcome: 'accept', envelope };
 }
-
