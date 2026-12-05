@@ -21,3 +21,12 @@ Date: 2026-12-05. Status: accepted (commander, delegated). Reversible.
 ## Amendment 2026-12-05 (ADR 0005)
 
 The public model is the nested `FleetData` (ISO 8601 times); state is a normalized flat `FleetState` (epoch ms) reduced by `FleetEvent`s. `setSnapshot` became `setData`. Agent identity is `provider`, `model`, `harness` and `effort`, with the source's free-text `runtimeLabel` kept verbatim. There is no inbox: unacked messages wait at the receiving controller's feet. See ADR 0005.
+
+## Amendment 2026-12-06 (SVZ-004 deep review)
+
+- Patch types allow an explicit `undefined` per field (`exactOptionalPropertyTypes`), which still leaves the field unchanged.
+- A lease is exclusive: leasing a task removes it from any previous holder.
+- `complete`, `fail`, `cancel` and `requeue` take an optional `agentId` that fences them to the current holder; a superseded attempt's event is ignored with a diagnostic.
+- `heartbeat` sets `lastSeenAt = max(lastSeenAt, at)`, matching the `asOf` rule; an out-of-order beat never makes a live machine look stale.
+- `agent-status` replaces `statusLabel`; an absent label clears it.
+- Rejected: leaving task events unfenced (a late failure from a superseded attempt would land on the new holder).
