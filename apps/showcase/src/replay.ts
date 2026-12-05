@@ -34,7 +34,8 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
   const clock = useRef(start);
   const next = useRef(0);
   const diagnostics = useRef<RelayDiagnostic[]>([]);
-  const adapterRef = useRef<RelayAdapter | null>(null);\n  const adapter = (): RelayAdapter => (adapterRef.current ??= createRelayAdapter({ onDiagnostic: (d) => diagnostics.current.push(d) }));
+  const adapterRef = useRef<RelayAdapter | null>(null);
+  const adapter = (): RelayAdapter => (adapterRef.current ??= createRelayAdapter({ onDiagnostic: (d) => diagnostics.current.push(d) }));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
   const [, setTick] = useState(0);
