@@ -91,7 +91,12 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
     playing,
     speed,
     setSpeed,
-    toggle: () => {\n      if (next.current >= rec.events.length) {\n        restart();\n        setPlaying(true);\n      } else setPlaying((p) => !p);\n    },
+    toggle: () => {
+      if (next.current >= rec.events.length) {
+        restart();
+        setPlaying(true);
+      } else setPlaying((p) => !p);
+    },
     restart,
   };
 }
