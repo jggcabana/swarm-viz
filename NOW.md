@@ -6,18 +6,16 @@ state: SVZ-000 scaffold done. Paused by the owner before wave 1. Wave 1 briefs S
 
 ## Next (in order)
 
-1. **Owner (hard gate):** copy the guardrail workflows. Commander writes to `.github/workflows/gitleaks.yml` and `commit-identity.yml` are denied.
-   `Copy-Item C:\src\portfolio-plans\setup\ci\gitleaks.yml, C:\src\portfolio-plans\setup\ci\commit-identity.yml C:\src\swarm-viz\.github\workflows\`
-2. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
-3. **Wave 2:**
+1. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
+2. **Wave 2:**
    - SVZ-005 RENDER (renderer-neutral runtime with host element and frame loop; the Fleet SVG surface with keyed diff, layers, CSS busy loop, focus, card, describe and dispose)
    - SVZ-006 MOTION (pure timelines, SPEC §12)
    - SVZ-007 RELAY (adapter)
-4. **Wave 3:**
+3. **Wave 3:**
    - SVZ-008 WRAPPERS (elements and React, with declarative Machine and Agent)
    - SVZ-009 SHOWCASE (shadcn docs, playground, registry)
    - DCK-031 (swarm-deck pilot)
-5. SwarmRelay proposal: additive `provider`, `model`, `harness` and `effort` fields (SPEC §15.2). Proposal only.
+4. SwarmRelay proposal: additive `provider`, `model`, `harness` and `effort` fields (SPEC §15.2). Proposal only.
 
 ## Owner questions (defaults in force; see ADR 0005)
 
@@ -58,4 +56,5 @@ state: SVZ-000 scaffold done. Paused by the owner before wave 1. Wave 1 briefs S
 - SVZ-000 at the first commit:
   - PASS: `npm install`, `npm run typecheck`, `npm run build`, `npm test` (serializer 4/4).
   - Scope test and gitleaks run in the hooks and in CI.
-- NOT-RUN: the hosted guardrail workflows. They are absent until the owner copies them in.
+- Hosted CI on 9ece17c and d97dd58: PASS.
+- 2026-12-05: the owner copied in `gitleaks.yml` and `commit-identity.yml`. They are byte-identical to `portfolio-plans/setup/ci` (SHA-256 checked). The commander committed them unchanged; commander writes to those files stay denied by design.
