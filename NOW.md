@@ -2,7 +2,7 @@
 updated: 2026-12-06   by: commander
 assignment: none
 branch: main
-state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (SVZ-005, SVZ-006, SVZ-007). SVZ-011 merged. Running: SVZ-008 WRAPPERS in review; SVZ-010 RELAY-LOAD implementing. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
+state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (SVZ-005, SVZ-006, SVZ-007). SVZ-008 and SVZ-011 merged. SVZ-010 RELAY-LOAD in review. Next: SVZ-009 SHOWCASE (after SVZ-010), then DCK-031. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
 
 ## Next (in order)
 
@@ -29,6 +29,8 @@ state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-008 WRAPPERS merged** after one small rework (reviewer REWORK, then ACCEPT). `<svz-fleet>` with declarative `<svz-machine>`/`<svz-agent>` (no shadow DOM; adds the `svz` theme scope only if absent; one batched MutationObserver) and React `SwarmFleet`/`SwarmMachine`/`SwarmAgent` on `createViz` directly (StrictMode-safe, SSR-safe). Fixes: removed React options revert like the element's; importing `@swarmviz/elements` in Node no longer throws (`HTMLElement` guard); the React handle's dispose is idempotent. Barrels export `./fleet/index.js` in both packages. Commit 4011278 alone did not typecheck (React deps arrived in b1745e4); noted in the merge. Diff 1068 vs 700 (1.52x), about half specs.
 
 - **2026-12-06: SVZ-011 MOTION-FENCE/STALE-CLOCK merged.** Reviewer ACCEPT, no fixes. The planner honours the `agentId` fence and plans only real transitions; the overflow token slides into slot 1 on ack; the trail retracts on the return leg; one runtime timeout at the next stale deadline (from `options.now`, clamped to 2^31-1, cleared in dispose) turns a silent fleet stale; the card shows ` · simulated` and a structural role fallback. Commander-approved scope addition: `fleet/scene/scene.spec.ts` (its header expectation follows from the brief). Accepted limits: the `+N` count steps down at ack time without animating (no draw key for it in the contract); P3 test gaps (clamp, clearTimeout spy). Diff 284 vs 380.
 - **2026-12-06: React dev dependencies** (react and react-dom 19.3.1, @types/react 19.3.3, @types/react-dom 19.3.0, exact) and the `elements` and `react` vitest projects added at the root (b1745e4) for SVZ-008. The React package keeps `react` as a peer.
