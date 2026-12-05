@@ -1,6 +1,7 @@
 /** SPEC §12.2 acknowledgement (1120 ms at default tokens). */
 import { COMMANDER_ID, type EntityId, type FleetState } from '../../../model/types.js';
 import type { MotionTokens } from '../../../runtime/types.js';
+import { PEND_PLUS, PENDING_CAP } from '../../layout.js';
 import type { DrawKey, MotionAnchors, MotionSprite, Timeline } from '../types.js';
 import { easesFor, lerpPt, makeTimeline, prog } from './util.js';
 
@@ -35,8 +36,14 @@ export function planAck(
   const slides = nextId !== undefined && nextFrom !== null && nextTo !== null;
   const nextMsg = nextId !== undefined ? before.messages.get(nextId) : undefined;
 
-  const e = easesFor(tokens);
+  // SPEC §12.2: with more than the cap pending, the first "+N" token slides into slot 1 as slot 0's neighbour slides in.
+  const overId = idx === 0 && slides && ids.length > PENDING_CAP ? ids[PENDING_CAP] : undefined;
+  const overMsg = overId !== undefined ? before.messages.get(overId) : undefined;
+  const feet = overId !== undefined ? a.controllerFeet(msg.to) : null;
   const k = a.agentScale;
+  const overFrom = feet ? { sx: feet.sx + PEND_PLUS.dx * k + PEND_PLUS.pad, sy: feet.sy + PEND_PLUS.dy * k } : null;
+
+  const e = easesFor(tokens);
   const t1 = tokens.check;
   const t2 = t1 + tokens.hold;
   const t3 = t2 + tokens.fade;
@@ -60,6 +67,16 @@ export function planAck(
           opacity: 1,
         });
         hide.push(`pending:${nextId}`);
+        if (overId !== undefined && overMsg && overFrom) {
+          sprites.push({
+            kind: 'token',
+            messageId: overId,
+            msgKind: overMsg.kind,
+            at: lerpPt(overFrom, nextFrom, e.settle(prog(t, t3, t4))),
+            opacity: 1,
+          });
+          hide.push(`pending:${overId}`);
+        }
       }
       return { sprites, hide };
     }),

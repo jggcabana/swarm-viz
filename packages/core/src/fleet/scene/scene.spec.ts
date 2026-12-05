@@ -400,7 +400,7 @@ describe('Fleet scene: rework regressions', () => {
     expect(mark.getAttribute('width')).toBe('26'); // (11 + 2 stroke room) x 2
     expect(host.querySelector('.svz-card-title')!.textContent).toBe('den-tower / controller');
     g('agent:attic-ctl')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    expect(host.querySelector('.svz-card-title')!.textContent).toBe('attic-laptop / actl');
+    expect(host.querySelector('.svz-card-title')!.textContent).toBe('attic-laptop / controller');
     const task = Array.from(host.querySelectorAll('.svz-card-k')).find((k) => k.textContent === 'task')!;
     expect(task.nextElementSibling!.textContent).toBe('?unknown');
     viz.dispose();

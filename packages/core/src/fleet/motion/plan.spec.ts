@@ -299,6 +299,66 @@ describe('reduced and off (SPEC §12.6)', () => {
   });
 });
 
+describe('fencing and real transitions (ADR 0002 amendment)', () => {
+  const withTask = fleet([], true);
+  it('plans nothing for a settle fenced to an agent other than the holder', () => {
+    for (const type of ['complete', 'fail', 'cancel', 'requeue'] as const) {
+      expect(plan({ type, at: AT, taskId: 't1', agentId: 'b1' }, withTask, withTask)).toEqual([]);
+      expect(plan({ type, at: AT, taskId: 't1', agentId: 'a1' }, withTask, withTask)).toHaveLength(1);
+      expect(plan({ type, at: AT, taskId: 't1' }, withTask, withTask)).toHaveLength(1);
+    }
+  });
+  it('plans nothing for a lease re-upsert of the same task, agent and status', () => {
+    const lease: FleetEvent = { type: 'lease', at: AT, agentId: 'a1', task: { id: 't1', ref: 'PAN-1', status: 'running' } };
+    expect(plan(lease, withTask, withTask)).toEqual([]);
+    expect(plan(lease, fleet(), withTask)).toHaveLength(1);
+  });
+  it('plans nothing for a settle that changes nothing', () => {
+    const base = fleet([], true);
+    const done: FleetState = { ...base, agents: new Map([...base.agents, ['a1', { ...base.agents.get('a1')!, task: { id: 't1', status: 'completed' as const } }]]) };
+    expect(plan({ type: 'complete', at: AT, taskId: 't1' }, done, done)).toEqual([]);
+  });
+});
+
+describe('ack overflow slide (SPEC §12.2)', () => {
+  const four = fleet([msg('p', 'a', 'b', 1), msg('q', 'a', 'b', 2, { kind: 'status' }), msg('r', 'a', 'b', 3, { kind: 'question' }), msg('s', 'a', 'b', 4)]);
+  const [tl] = plan({ type: 'message-ack', at: AT, messageId: 'p' }, four, four);
+  const tok = (t: number, id: string) => tl!.sample(t).sprites.find((s) => s.kind === 'token' && s.messageId === id) as Extract<MotionSprite, { kind: 'token' }>;
+  it('slides the +N token into slot 1 while slot 1 slides into slot 0', () => {
+    expect(tok(880, 'r').at).toEqual({ sx: 1021, sy: 106.5 });
+    expect(tok(1120, 'r').at).toEqual({ sx: 1005, sy: 106.5 });
+    expect(tok(1000, 'r').at.sx).toBeLessThan(1021);
+    expect(tok(1000, 'r').at.sx).toBeGreaterThan(1005);
+    expect(tok(880, 'q').at).toEqual({ sx: 1005, sy: 106.5 });
+    expect(tok(1120, 'q').at).toEqual({ sx: 996, sy: 106.5 });
+    expect(tl!.sample(500).hide).toEqual(expect.arrayContaining(['pending:q', 'pending:r']));
+    expect(tl!.sample(500).hide).not.toContain('pending:s');
+  });
+  it('slides no overflow token when nothing overflows', () => {
+    const two = fleet([msg('p', 'a', 'b', 1), msg('q', 'a', 'b', 2)]);
+    const [t2] = plan({ type: 'message-ack', at: AT, messageId: 'p' }, two, two);
+    expect(t2!.sample(500).sprites.filter((s) => s.kind === 'token')).toHaveLength(2);
+  });
+});
+
+describe('trail retracts on the return leg (SPEC §6)', () => {
+  const m = msgData('m1', 'a', 'b');
+  const [tl] = plan(sentEvent(m), fleet(), afterWith(m));
+  const len = (t: number): number => {
+    const p = sprite(tl!.sample(t), 'trail')!.points;
+    let l = 0;
+    for (let i = 2; i < p.length; i += 2) l += Math.hypot(p[i]! - p[i - 2]!, p[i + 1]! - p[i - 1]!);
+    return l;
+  };
+  it('is the path still to walk home: it grows out and shortens back', () => {
+    expect(len(1600)).toBeCloseTo(960, 0); // box edge 20 -> far end 980
+    expect(len(1780 + 428.8)).toBeCloseTo(698.4 - 20, 0); // walker at the hub end of b's road
+    expect(len(2500)).toBeLessThan(len(1780 + 428.8));
+    expect(len(2750)).toBeLessThan(len(2500));
+    expect(sprite(tl!.sample(2500), 'trail')!.points.slice(-2)).toEqual([20, 100]);
+  });
+});
+
 describe('honesty', () => {
   it('events with no visual plan nothing', () => {
     const evs: FleetEvent[] = [

@@ -109,6 +109,7 @@ function walk(
   };
   out.forEach(push);
   const outEnd = cursor;
+  const outSegs = segs.length;
   if (p4) {
     facing = facing === 1 ? -1 : 1; // the walker turns around
     const end = p4;
@@ -138,12 +139,21 @@ function walk(
           if (n >= 2 && pts[n - 2] === p.sx && pts[n - 1] === p.sy) return;
           pts.push(p.sx, p.sy);
         };
-        add(p1);
-        for (let k = 0; k < i; k++) {
-          const q = segs[k] as Seg;
-          if (q.kind === 'leg' || q.kind === 'cross') add(q.to);
+        if (i < outSegs || s.kind === 'drop') {
+          add(p1);
+          for (let k = 0; k < i; k++) {
+            const q = segs[k] as Seg;
+            if (q.kind === 'leg' || q.kind === 'cross') add(q.to);
+          }
+          if (s.kind !== 'drop') add(at);
+        } else {
+          // SPEC §6: on the return leg the trail retracts; only the way still to walk home stays drawn.
+          add(at);
+          for (let k = i; k < segs.length; k++) {
+            const q = segs[k] as Seg;
+            if (q.kind === 'leg' || q.kind === 'cross') add(q.to);
+          }
         }
-        if (s.kind !== 'drop') add(at);
         if (pts.length >= 4) sprites.push({ kind: 'trail', agentId: ctrlId, points: pts });
       }
       if (s.kind === 'drop' && slot) {

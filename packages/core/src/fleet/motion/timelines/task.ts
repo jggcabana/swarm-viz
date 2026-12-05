@@ -11,7 +11,7 @@ export const CHIP_REST_ABOVE = 44.5;
 export const CHIP_DROP = 3.5;
 export const FAIL_TILT = -4;
 
-type ChipKind = 'lease' | 'complete' | 'fail' | 'cancel' | 'requeue';
+const SETTLED: Record<string, string | undefined> = { complete: 'completed', fail: 'failed', cancel: 'cancelled' };
 
 interface Located {
   agentId: EntityId;
@@ -42,6 +42,10 @@ export function planTask(
 ): readonly Timeline[] {
   switch (event.type) {
     case 'lease': {
+      // Only a real transition: re-upserting the same task on the same agent with the same status is no motion.
+      const was = before.agents.get(event.agentId)?.task;
+      const now = after.agents.get(event.agentId)?.task;
+      if (was && was.id === event.task.id && now && was.status === now.status) return [];
       const loc = locate(after, event.agentId, a);
       return loc ? lease(event.task.id, loc, a, tokens) : [];
     }
@@ -50,6 +54,11 @@ export function planTask(
     case 'cancel':
     case 'requeue': {
       const owner = taskOwner(before, event.taskId);
+      // ADR 0002 fencing: the model ignores an event for another agent's attempt, so no motion either.
+      if (event.agentId !== undefined && owner !== event.agentId) return [];
+      // Nor for a settle that changes nothing (the model returns the state unchanged).
+      const held = owner !== undefined ? before.agents.get(owner)?.task : undefined;
+      if (held && held.status === SETTLED[event.type]) return [];
       const loc = owner !== undefined ? locate(before, owner, a) : null;
       return loc ? settle(event.type, event.taskId, loc, a, tokens) : [];
     }
