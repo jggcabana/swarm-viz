@@ -1,0 +1,230 @@
+<svg xmlns="http://www.w3.org/2000/svg" class="svz svz-light" width="1440" height="900" viewBox="0 0 1440 900"><style>/* SwarmViz design tokens. Source of truth for every --svz-* value.
+ * Generated from the design canvas (geometry/lib.py). Contrast ratios are vs --svz-ground.
+ * Scope: put .svz plus .svz-dark or .svz-light (or data-svz-theme) on the host element. */
+
+.svz, [data-svz] {
+  --svz-font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --svz-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* durations */
+  --svz-dur-xfade: 160ms; /* reduced-motion crossfade; the only motion it keeps */
+  --svz-dur-check: 160ms; /* ack check draws in */
+  --svz-dur-hold: 400ms; /* ack check holds before fading */
+  --svz-dur-fade: 320ms; /* token / chip fades out */
+  --svz-dur-hop: 200ms; /* agent steps off or back onto its box */
+  --svz-dur-leg: 640ms; /* one road leg at default length */
+  --svz-crawl-speed: 440px/s; /* legs scale with road length … */
+  --svz-dur-leg-min: 400ms; /* … clamped to this floor */
+  --svz-dur-leg-max: 900ms; /* … and this ceiling */
+  --svz-return-ratio: 0.67; /* walking home is faster than delivering */
+  --svz-dur-pause: 120ms; /* pass-through at the hub */
+  --svz-dur-drop: 180ms; /* token lands at the target agent’s feet */
+  --svz-dur-blip: 600ms; /* heartbeat ring, played once */
+  --svz-dur-chip: 700ms; /* task chip travels hub to agent */
+  --svz-dur-settle: 240ms; /* chip or token comes to rest */
+  --svz-dur-crack: 160ms; /* failed chip cracks */
+  --svz-dur-busy: 2400ms; /* busy loop period (the only loop) */
+  --svz-dur-drift: 90s; /* optional ambient drift of the ground grid */
+
+  /* easing */
+  --svz-ease-travel: cubic-bezier(.45,0,.25,1); /* road legs, chip travel */
+  --svz-ease-settle: cubic-bezier(.22,.8,.3,1); /* drops, arrivals, check */
+  --svz-ease-fade: cubic-bezier(.4,0,1,1); /* exits and fades */
+  --svz-ease-breathe: cubic-bezier(.37,0,.63,1); /* busy loop (sine in-out) */
+
+  /* sizes (px at 1x stage scale) */
+  --svz-unit: 44px; /* iso unit: 44 across, 22 deep, 44 tall at 1x */
+  --svz-agent: 16px; /* controller body width */
+  --svz-subagent-scale: 0.62; /* sub-agent size relative to its parent */
+  --svz-mark: 11px; /* mark slot (ascii grows to 3ch) */
+  --svz-badge: 11px; /* state badge diameter */
+  --svz-token: 7px; /* message token */
+  --svz-chip-h: 15px; /* task chip height */
+  --svz-rule: 1px; /* every structural line */
+  --svz-radius: 2px; /* cards, chips, tags */
+  --svz-text-label: 11px; /* mono label */
+  --svz-text-meta: 10px; /* mono meta line */
+  --svz-pending-cap: 2; /* pending tokens at an agent’s feet before +N */
+  --svz-subagent-cap: 3; /* sub-agents drawn before +N */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svz, [data-svz] { --svz-dur-busy: 0ms; --svz-dur-drift: 0ms; } /* events use --svz-dur-xfade only */
+}
+
+.svz-dark, [data-svz-theme="dark"] {
+  /* structure */
+  --svz-ground: #0E1216;
+  --svz-ground-2: #151A20;
+  --svz-ink: #DCE2E9; /* 14.4:1 */
+  --svz-ink-2: #8E99A5; /* 6.5:1 */
+  --svz-edge: #232B33;
+  --svz-edge-2: #38434E;
+  --svz-face-top: #1B2129;
+  --svz-face-left: #161B21;
+  --svz-face-right: #11161B;
+  --svz-road: #141A20; /* unused since roads became dashed lines; slated for removal */
+  /* state */
+  --svz-state-running: #6BA8EE; /* 7.6:1 */
+  --svz-state-success: #5BC49B; /* 8.8:1 */
+  --svz-state-warning: #E3B55B; /* 9.9:1 */
+  --svz-state-attention: #F28A3A; /* 7.6:1 */
+  --svz-state-error: #F45D5D; /* 5.9:1 */
+  --svz-state-unknown: #8B95A0; /* 6.2:1 */
+  /* message kind */
+  --svz-msg-work: #A99CF3; /* 7.8:1 */
+  --svz-msg-question: #E79CC6; /* 8.9:1 */
+  --svz-msg-status: #76C2D3; /* 9.3:1 */
+  color-scheme: dark;
+}
+
+.svz-light, [data-svz-theme="light"] {
+  /* structure */
+  --svz-ground: #F4F5F2;
+  --svz-ground-2: #FBFBF9;
+  --svz-ink: #161A1F; /* 16.0:1 */
+  --svz-ink-2: #59626D; /* 5.7:1 */
+  --svz-edge: #DCDFE0;
+  --svz-edge-2: #B3B9C0;
+  --svz-face-top: #FDFDFB;
+  --svz-face-left: #ECEEEA;
+  --svz-face-right: #E0E3E0;
+  --svz-road: #EAECE8; /* unused since roads became dashed lines; slated for removal */
+  /* state */
+  --svz-state-running: #2B67B0; /* 5.2:1 */
+  --svz-state-success: #17785A; /* 5.0:1 */
+  --svz-state-warning: #946000; /* 4.9:1 */
+  --svz-state-attention: #B34D00; /* 4.8:1 */
+  --svz-state-error: #C62828; /* 5.1:1 */
+  --svz-state-unknown: #646D78; /* 4.8:1 */
+  /* message kind */
+  --svz-msg-work: #6447C4; /* 5.9:1 */
+  --svz-msg-question: #A8336F; /* 5.7:1 */
+  --svz-msg-status: #1F6F82; /* 5.3:1 */
+  color-scheme: light;
+}
+/* SwarmViz Fleet styles (exported at merge as @swarmviz/core/styles.css). Colours and durations are
+ * tokens from tokens.css; nothing here is a literal colour. */
+
+/* SPEC §12.5 busy loop: body and eyes of busy, non-stale agents only. The only loop; pure CSS. */
+@keyframes svz-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.4px);
+  }
+}
+.svz-busy {
+  animation: svz-breathe var(--svz-dur-busy, 2400ms) var(--svz-ease-breathe, cubic-bezier(0.37, 0, 0.63, 1)) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .svz-busy {
+    animation: none;
+  }
+}
+[data-motion='reduced'] .svz-busy,
+[data-motion='off'] .svz-busy {
+  animation: none;
+}
+
+/* Focus ring for the roving-tabindex groups. */
+.svz-fleet [tabindex]:focus {
+  outline: none;
+}
+.svz-fleet [tabindex]:focus-visible {
+  outline: 1px solid var(--svz-ink);
+  outline-offset: 2px;
+}
+
+/* SPEC §11 agent card. */
+.svz-card {
+  padding: 14px 16px 16px;
+  background: var(--svz-ground-2);
+  border: 1px solid var(--svz-edge-2);
+  border-radius: var(--svz-radius, 2px);
+  color: var(--svz-ink);
+  font: 11px/1.4 var(--svz-font-mono);
+}
+.svz-card-compact {
+  padding: 10px 12px;
+}
+.svz-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.svz-card-compact .svz-card-head {
+  margin-bottom: 6px;
+}
+.svz-card-titles {
+  flex: 1;
+  min-width: 0;
+}
+.svz-card-title {
+  font-size: 12px;
+  font-weight: 500;
+}
+.svz-card-sub,
+.svz-card-line {
+  color: var(--svz-ink-2);
+}
+.svz-card-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.svz-card-glyph {
+  display: inline-flex;
+}
+.svz-card-grid {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  row-gap: 6px;
+  align-items: center;
+}
+.svz-card-k {
+  color: var(--svz-ink-2);
+}
+.svz-card-v {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.svz-unknown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--svz-state-unknown);
+}
+.svz-unknown-box {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px dashed var(--svz-state-unknown);
+  border-radius: var(--svz-radius, 2px);
+}
+.svz-bar {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  background: var(--svz-edge);
+}
+.svz-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--svz-ink-2);
+}
+.svz-bar-unknown {
+  background: none;
+  box-sizing: border-box;
+  border: 1px dashed var(--svz-state-unknown);
+}
+</style><rect width="100%" height="100%" fill="var(--svz-ground)"/><g data-layer="ground"><path d="M79.2 27.2h0M271.2 27.2h0M175.2 75.2h0M79.2 123.2h0M463.2 27.2h0M367.2 75.2h0M271.2 123.2h0M175.2 171.2h0M79.2 219.2h0M655.2 27.2h0M559.2 75.2h0M463.2 123.2h0M367.2 171.2h0M271.2 219.2h0M175.2 267.2h0M79.2 315.2h0M847.2 27.2h0M751.2 75.2h0M655.2 123.2h0M559.2 171.2h0M463.2 219.2h0M367.2 267.2h0M271.2 315.2h0M175.2 363.2h0M79.2 411.2h0M1039.2 27.2h0M943.2 75.2h0M847.2 123.2h0M751.2 171.2h0M655.2 219.2h0M559.2 267.2h0M463.2 315.2h0M367.2 363.2h0M271.2 411.2h0M175.2 459.2h0M79.2 507.2h0M1231.2 27.2h0M1135.2 75.2h0M1039.2 123.2h0M943.2 171.2h0M847.2 219.2h0M751.2 267.2h0M655.2 315.2h0M559.2 363.2h0M463.2 411.2h0M367.2 459.2h0M271.2 507.2h0M175.2 555.2h0M79.2 603.2h0M1423.2 27.2h0M1327.2 75.2h0M1231.2 123.2h0M1135.2 171.2h0M1039.2 219.2h0M943.2 267.2h0M847.2 315.2h0M751.2 363.2h0M655.2 411.2h0M559.2 459.2h0M463.2 507.2h0M367.2 555.2h0M271.2 603.2h0M175.2 651.2h0M79.2 699.2h0M1423.2 123.2h0M1327.2 171.2h0M1231.2 219.2h0M1135.2 267.2h0M1039.2 315.2h0M943.2 363.2h0M847.2 411.2h0M751.2 459.2h0M655.2 507.2h0M559.2 555.2h0M463.2 603.2h0M367.2 651.2h0M271.2 699.2h0M175.2 747.2h0M79.2 795.2h0M1423.2 219.2h0M1327.2 267.2h0M1231.2 315.2h0M1135.2 363.2h0M1039.2 411.2h0M943.2 459.2h0M847.2 507.2h0M751.2 555.2h0M655.2 603.2h0M559.2 651.2h0M463.2 699.2h0M367.2 747.2h0M271.2 795.2h0M175.2 843.2h0M79.2 891.2h0M1423.2 315.2h0M1327.2 363.2h0M1231.2 411.2h0M1135.2 459.2h0M1039.2 507.2h0M943.2 555.2h0M847.2 603.2h0M751.2 651.2h0M655.2 699.2h0M559.2 747.2h0M463.2 795.2h0M367.2 843.2h0M271.2 891.2h0M1423.2 411.2h0M1327.2 459.2h0M1231.2 507.2h0M1135.2 555.2h0M1039.2 603.2h0M943.2 651.2h0M847.2 699.2h0M751.2 747.2h0M655.2 795.2h0M559.2 843.2h0M463.2 891.2h0M1423.2 507.2h0M1327.2 555.2h0M1231.2 603.2h0M1135.2 651.2h0M1039.2 699.2h0M943.2 747.2h0M847.2 795.2h0M751.2 843.2h0M655.2 891.2h0M1423.2 603.2h0M1327.2 651.2h0M1231.2 699.2h0M1135.2 747.2h0M1039.2 795.2h0M943.2 843.2h0M847.2 891.2h0M1423.2 699.2h0M1327.2 747.2h0M1231.2 795.2h0M1135.2 843.2h0M1039.2 891.2h0M1423.2 795.2h0M1327.2 843.2h0M1231.2 891.2h0M1423.2 891.2h0" fill="none" stroke="var(--svz-edge-2)" stroke-width="1.6" stroke-linecap="round" opacity="0.7"></path></g><g data-layer="roads"><path d="M735.2 517.9 L1019.6 556" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.2" stroke-dasharray="1.2 5.5" stroke-linecap="round" opacity="0.42"></path><path d="M604.8 532.4 L369.6 650" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.5"></path><path d="M633.8 467.2 L552.7 316" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.2" stroke-dasharray="6 5" opacity="0.5"></path></g><g data-layer="world"><g data-key="machine:shelf-mini" role="button" aria-label="shelf-mini, machine: online" aria-pressed="false" tabindex="0" focusable="true"><polygon points="481.5 294.1 541 323.9 541 297.5 481.5 267.7" fill="var(--svz-face-left)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="600.5 294.1 541 323.9 541 297.5 600.5 267.7" fill="var(--svz-face-right)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="541 238 600.5 267.7 541 297.5 481.5 267.7" fill="var(--svz-face-top)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><path d="M481.5 274.3 L541 304.1 L600.5 274.3" fill="none" stroke="var(--svz-edge-2)" stroke-width="1" opacity="0.55"></path><circle cx="529.5" cy="301.8" r="2.3" fill="var(--svz-state-success)"></circle></g><g data-key="agent:shelf-ctl" transform="translate(541.02 275.41)" role="button" aria-label="shelf-ctl, controller on shelf-mini: idle" aria-pressed="false" tabindex="-1" focusable="true"><g><ellipse cx="0" cy="0" rx="8.5" ry="2.8" fill="var(--svz-ink)" opacity="0.12"></ellipse><g><path d="M-6 -1.2H-2.6M2.6 -1.2H6" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path><g><rect x="-8" y="-16" width="16" height="14" rx="4.5" fill="var(--svz-ground-2)"></rect><rect x="-8" y="-16" width="16" height="14" rx="4.5" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.35"></rect><rect x="-3.8" y="-11.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect><rect x="3.8" y="-11.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect></g><g transform="translate(-6.6 -19.6)"><rect x="-5.5" y="-5.5" width="11" height="11" rx="1.5" fill="var(--svz-ground-2)" stroke="var(--svz-ink-2)" stroke-width="1"></rect><path d="M-2.9 2.6V0.4M0 2.6V-2.6M2.9 2.6V-1" fill="none" stroke="var(--svz-ink)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"></path></g><g transform="translate(7.2 -19.2)"><circle cx="0" cy="0" r="5.6" fill="var(--svz-ground-2)" stroke="var(--svz-ink-2)" stroke-width="1.15"></circle><circle cx="0" cy="0" r="2.1" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></circle></g></g></g></g><g data-key="agent:shelf-s1" transform="translate(522.02 271.41)" role="button" aria-label="shelf-s1, sub-agent on shelf-mini: idle" aria-pressed="false" tabindex="-1" focusable="true"><g transform="scale(0.62)"><ellipse cx="0" cy="0" rx="8.5" ry="2.8" fill="var(--svz-ink)" opacity="0.12"></ellipse><g><path d="M-6 -1.2H-2.6M2.6 -1.2H6" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path><g><rect x="-8" y="-16" width="16" height="14" rx="4.5" fill="var(--svz-ground-2)"></rect><rect x="-8" y="-16" width="16" height="14" rx="4.5" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.9"></rect><rect x="-3.8" y="-11.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect><rect x="3.8" y="-11.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect></g></g></g></g><g data-key="agent:shelf-s2" transform="translate(560.02 271.41)" role="button" aria-label="shelf-s2, sub-agent on shelf-mini: idle" aria-pressed="false" tabindex="-1" focusable="true"><g transform="scale(0.62)"><ellipse cx="0" cy="0" rx="8.5" ry="2.8" fill="var(--svz-ink)" opacity="0.12"></ellipse><g><path d="M-6 -1.2H-2.6M2.6 -1.2H6" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path><g><rect x="-8" y="-16" width="16" height="14" rx="4.5" fill="var(--svz-ground-2)"></rect><rect x="-8" y="-16" width="16" height="14" rx="4.5" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.9"></rect><rect x="-3.8" y="-11.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect><rect x="3.8" y="-11.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect></g></g></g></g><g data-key="hub"><polygon points="549.6 507.2 655.2 560 655.2 544.7 549.6 491.9" fill="var(--svz-face-left)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="760.8 507.2 655.2 560 655.2 544.7 760.8 491.9" fill="var(--svz-face-right)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="655.2 439.1 760.8 491.9 655.2 544.7 549.6 491.9" fill="var(--svz-face-top)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="580.3 491.9 655.2 529.3 655.2 517.8 580.3 480.3" fill="var(--svz-face-left)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="730.1 491.9 655.2 529.3 655.2 517.8 730.1 480.3" fill="var(--svz-face-right)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="655.2 442.9 730.1 480.3 655.2 517.8 580.3 480.3" fill="var(--svz-face-top)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><path d="M620.7 477.5 L620.7 461.1" fill="none" stroke="var(--svz-ink-2)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path><path d="M655.2 465.9 L679.6 459.2 M684 480.3 L655.2 447 M626.4 480.3 L655.2 447 M655.2 465.9 L630.8 459.2 M655.2 447 L675.2 438.1 M679.6 459.2 L655.2 428.1 M630.8 459.2 L655.2 428.1 M655.2 447 L635.3 438.1 M655.2 428.1 L670.8 417 M675.2 438.1 L655.2 409.2 M635.3 438.1 L655.2 409.2 M655.2 428.1 L639.7 417 M655.2 409.2 L666.4 395.9 M670.8 417 L655.2 390.3 M639.7 417 L655.2 390.3 M655.2 409.2 L644.1 395.9 M655.2 390.3 L661.9 374.7 M666.4 395.9 L655.2 371.4 M644.1 395.9 L655.2 371.4 M655.2 390.3 L648.5 374.7" fill="none" stroke="var(--svz-ink-2)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round" opacity="0.38"></path><path d="M655.2 465.9 L684 480.3 L655.2 494.7 L626.4 480.3 Z M655.2 447 L679.6 459.2 L655.2 471.4 L630.8 459.2 Z M655.2 428.1 L675.2 438.1 L655.2 448.1 L635.3 438.1 Z M655.2 409.2 L670.8 417 L655.2 424.8 L639.7 417 Z M655.2 390.3 L666.4 395.9 L655.2 401.4 L644.1 395.9 Z M655.2 371.4 L661.9 374.7 L655.2 378.1 L648.5 374.7 Z" fill="none" stroke="var(--svz-ink-2)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path><path d="M655.2 465.9 L655.2 371.4 M684 480.3 L661.9 374.7 M655.2 494.7 L655.2 378.1 M626.4 480.3 L648.5 374.7" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"></path><path d="M684 480.3 L655.2 471.4 M655.2 494.7 L679.6 459.2 M655.2 494.7 L630.8 459.2 M626.4 480.3 L655.2 471.4 M679.6 459.2 L655.2 448.1 M655.2 471.4 L675.2 438.1 M655.2 471.4 L635.3 438.1 M630.8 459.2 L655.2 448.1 M675.2 438.1 L655.2 424.8 M655.2 448.1 L670.8 417 M655.2 448.1 L639.7 417 M635.3 438.1 L655.2 424.8 M670.8 417 L655.2 401.4 M655.2 424.8 L666.4 395.9 M655.2 424.8 L644.1 395.9 M639.7 417 L655.2 401.4 M666.4 395.9 L655.2 378.1 M655.2 401.4 L661.9 374.7 M655.2 401.4 L648.5 374.7 M644.1 395.9 L655.2 378.1" fill="none" stroke="var(--svz-ink-2)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path><g transform="translate(664.3 419) rotate(75 0 0)"><ellipse cx="0" cy="0" rx="11.5" ry="4.8" fill="var(--svz-face-top)" stroke="var(--svz-ink-2)" stroke-width="1.1"></ellipse><ellipse cx="0" cy="0.7" rx="7.1" ry="2.5" fill="var(--svz-face-right)" stroke="var(--svz-edge-2)" stroke-width="1"></ellipse></g><path d="M664.3 419 L673.8 416.4" fill="none" stroke="var(--svz-ink-2)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="673.8" cy="416.4" r="1.2" fill="var(--svz-ink)"></circle><path d="M655.2 374.7 L655.2 360.3" fill="none" stroke="var(--svz-ink-2)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="655.2" cy="360.3" r="7.6" fill="none" stroke="var(--svz-ink-2)" stroke-width="1"></circle><circle cx="655.2" cy="360.3" r="3.6" fill="var(--svz-ink)"></circle><g transform="translate(620.7 461.1) rotate(-38 0 0)"><ellipse cx="0" cy="0" rx="24" ry="10.1" fill="var(--svz-face-top)" stroke="var(--svz-ink-2)" stroke-width="1.1"></ellipse><ellipse cx="0" cy="1.4" rx="14.9" ry="5.3" fill="var(--svz-face-right)" stroke="var(--svz-edge-2)" stroke-width="1"></ellipse></g><path d="M620.7 461.1 L608.1 445.1" fill="none" stroke="var(--svz-ink-2)" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"></path><circle cx="608.1" cy="445.1" r="2.2" fill="var(--svz-ink)"></circle></g><g data-key="machine:attic-laptop" role="button" aria-label="attic-laptop, machine: stale" aria-pressed="false" tabindex="-1" focusable="true"><polygon points="1008.5 559.5 1091 600.8 1091 586.4 1008.5 545.1" fill="var(--svz-face-left)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="1154.4 569.1 1091 600.8 1091 586.4 1154.4 554.7" fill="var(--svz-face-right)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="1071.8 513.4 1154.4 554.7 1091 586.4 1008.5 545.1" fill="var(--svz-face-top)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><path d="M1012 543.4 L1014.4 548.1 M1016.5 541.1 L1021.9 551.9 M1020.9 538.9 L1029.5 555.6 M1025.4 536.7 L1037 559.4 M1029.9 534.4 L1044.5 563.2 M1034.3 532.2 L1052 566.9 M1038.8 530 L1059.6 570.7 M1043.3 527.7 L1067.1 574.5 M1047.8 525.5 L1074.6 578.2 M1052.2 523.2 L1082.2 582 M1056.7 521 L1089.7 585.7 M1061.2 518.8 L1094.7 584.6 M1065.7 516.5 L1099.2 582.3 M1070.1 514.3 L1103.6 580.1 M1076.5 515.8 L1108.1 577.9 M1084 519.6 L1112.6 575.6 M1091.6 523.3 L1117.1 573.4 M1099.1 527.1 L1121.5 571.2 M1106.6 530.8 L1126 568.9 M1114.1 534.6 L1130.5 566.7 M1121.7 538.4 L1135 564.4 M1129.2 542.1 L1139.4 562.2 M1136.7 545.9 L1143.9 560 M1144.3 549.7 L1148.4 557.7 M1151.8 553.4 L1152.8 555.5" fill="none" stroke="var(--svz-state-warning)" stroke-width="1" stroke-opacity="0.55"></path><path d="M1008.5 548.7 L1091 590 L1154.4 558.3" fill="none" stroke="var(--svz-edge-2)" stroke-width="1" opacity="0.55"></path><circle cx="1079.5" cy="586.1" r="2.3" fill="none" stroke="var(--svz-state-warning)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></circle></g><g data-key="agent:attic-ctl" transform="translate(1081.42 557.61)" role="button" aria-label="attic-ctl, controller on attic-laptop: exhausted, stale" aria-pressed="false" tabindex="-1" focusable="true"><g><ellipse cx="0" cy="0" rx="8.5" ry="2.8" fill="var(--svz-ink)" opacity="0.12"></ellipse><g transform="rotate(-7 0 0)"><path d="M-3.4 -4L-5.6 0M3.4 -4L4.6 -1.2" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path><g><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="var(--svz-ground-2)"></rect><path d="M-3.2 -18L-8 -13.2M1 -18L-8 -9M5 -17.7L-7 -5.7M7.3 -15.8L-4.4 -4.1M8 -12.2L-0.2 -4M7.9 -7.9L4.1 -4.1" fill="none" stroke="var(--svz-ink-2)" stroke-width="0.9" opacity="0.7"></path><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="none" stroke="var(--svz-state-warning)" stroke-width="1.35" stroke-dasharray="4 2"></rect><path d="M-4.2 -11.9h2.6M3.4 -11.9h2.6" fill="none" stroke="var(--svz-ink)" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"></path></g><g transform="translate(-6.6 -21.6)"><rect x="-5.5" y="-5.5" width="11" height="11" rx="1.5" fill="var(--svz-ground-2)" stroke="var(--svz-ink-2)" stroke-width="1"></rect><path d="M0 -3L3.2 2.5H-3.2Z" fill="none" stroke="var(--svz-ink)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"></path></g><g transform="translate(7.2 -21.2)"><circle cx="0" cy="0" r="5.6" fill="var(--svz-ground-2)" stroke="var(--svz-state-warning)" stroke-width="1.15"></circle><rect x="-3.3" y="-1.9" width="5.6" height="3.8" rx="0.6" fill="none" stroke="var(--svz-state-warning)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></rect><rect x="2.6" y="-0.9" width="1.1" height="1.8" fill="var(--svz-state-warning)"></rect></g></g><g transform="translate(-12.5 -5)"><circle cx="0" cy="0" r="4.6" fill="var(--svz-ground-2)" stroke="var(--svz-ink-2)" stroke-width="1.1"></circle><path d="M0 -2.5V0L1.8 1.1" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.1" stroke-linecap="round"></path></g></g></g><g data-key="machine:den-tower" role="button" aria-label="den-tower, machine: online" aria-pressed="false" tabindex="-1" focusable="true"><polygon points="285.6 663.2 343.2 692 343.2 608 285.6 579.2" fill="var(--svz-face-left)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="400.8 663.2 343.2 692 343.2 608 400.8 579.2" fill="var(--svz-face-right)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><polygon points="343.2 550.4 400.8 579.2 343.2 608 285.6 579.2" fill="var(--svz-face-top)" stroke="var(--svz-edge-2)" stroke-width="1" stroke-linejoin="round"></polygon><path d="M285.6 585.9 L343.2 614.7 L400.8 585.9" fill="none" stroke="var(--svz-edge-2)" stroke-width="1" opacity="0.55"></path><path d="M387.9 644.5 L369.1 653.9" fill="none" stroke="var(--svz-edge-2)" stroke-width="1"></path><path d="M387.9 638.7 L369.1 648.1" fill="none" stroke="var(--svz-edge-2)" stroke-width="1"></path><path d="M387.9 633 L369.1 642.3" fill="none" stroke="var(--svz-edge-2)" stroke-width="1"></path><circle cx="331.7" cy="634.2" r="2.3" fill="var(--svz-state-success)"></circle></g><g data-key="leader:den-ctl"><path d="M343.2200370096275 549.9099814951862L343.2200370096275 586.9099814951862" fill="none" stroke="var(--svz-ink-2)" stroke-width="1" stroke-dasharray="1 3" stroke-linecap="round"></path></g><g data-key="agent:den-ctl" transform="translate(343.22 586.91)" role="button" aria-label="den controller, controller on den-tower: busy, task PAN-101" aria-pressed="false" tabindex="-1" focusable="true"><g><ellipse cx="0" cy="0" rx="8.5" ry="2.8" fill="var(--svz-ink)" opacity="0.12"></ellipse><g><path d="M-3.4 -4V0M3.4 -4V0" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.35" stroke-linecap="round" stroke-linejoin="round"></path><g class="svz-busy"><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="var(--svz-ground-2)"></rect><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="none" stroke="var(--svz-state-running)" stroke-width="1.35"></rect><rect x="-3.8" y="-13.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect><rect x="3.8" y="-13.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect></g><g transform="translate(-6.6 -21.6)"><rect x="-5.5" y="-5.5" width="11" height="11" rx="1.5" fill="var(--svz-ground-2)" stroke="var(--svz-ink-2)" stroke-width="1"></rect><circle cx="0" cy="0" r="3.1" fill="none" stroke="var(--svz-ink)" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round"></circle><circle cx="0" cy="0" r="1" fill="var(--svz-ink)"></circle></g><g transform="translate(7.2 -21.2)"><circle cx="0" cy="0" r="5.6" fill="var(--svz-ground-2)" stroke="var(--svz-state-running)" stroke-width="1.15"></circle><circle cx="0" cy="0" r="2.3" fill="var(--svz-state-running)"></circle></g></g></g></g><g data-key="agent:den-s1" transform="translate(324.22 582.91)" role="button" aria-label="den-s1, sub-agent on den-tower: busy" aria-pressed="false" tabindex="-1" focusable="true"><g transform="scale(0.62)"><ellipse cx="0" cy="0" rx="8.5" ry="2.8" fill="var(--svz-ink)" opacity="0.12"></ellipse><g><path d="M-3.4 -4V0M3.4 -4V0" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path><g class="svz-busy"><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="var(--svz-ground-2)"></rect><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="none" stroke="var(--svz-state-running)" stroke-width="1.9"></rect><rect x="-3.8" y="-13.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect><rect x="3.8" y="-13.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect></g></g></g></g><g data-key="agent:den-s2" transform="translate(362.22 582.91)" role="button" aria-label="den-s2, sub-agent on den-tower: stalled" aria-pressed="false" tabindex="-1" focusable="true"><g transform="scale(0.62)"><ellipse cx="0" cy="0" rx="12" ry="4.2" fill="none" stroke="var(--svz-state-attention)" stroke-width="1" stroke-dasharray="3 2.5"></ellipse><ellipse cx="0" cy="0" rx="8.5" ry="2.8" fill="var(--svz-ink)" opacity="0.12"></ellipse><g><path d="M-3.4 -4L-5.6 0M3.4 -4L4.6 -1.2" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path><g><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="var(--svz-ground-2)"></rect><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="none" stroke="var(--svz-state-attention)" stroke-width="1.9"></rect><circle cx="-2.9" cy="-11.9" r="1.45" fill="var(--svz-ink)"></circle><circle cx="4.7" cy="-11.9" r="1.45" fill="var(--svz-ink)"></circle></g><g transform="translate(7.2 -21.2)"><circle cx="0" cy="0" r="5.6" fill="var(--svz-ground-2)" stroke="var(--svz-state-attention)" stroke-width="1.6"></circle><path d="M-2.3 -3H2.3L-2.3 3H2.3Z" fill="none" stroke="var(--svz-state-attention)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"></path></g></g></g></g><g data-key="agent:den-s3" transform="translate(308.22 576.91)" role="button" aria-label="den-s3, sub-agent on den-tower: busy" aria-pressed="false" tabindex="-1" focusable="true"><g transform="scale(0.62)"><ellipse cx="0" cy="0" rx="8.5" ry="2.8" fill="var(--svz-ink)" opacity="0.12"></ellipse><g><path d="M-3.4 -4V0M3.4 -4V0" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"></path><g class="svz-busy"><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="var(--svz-ground-2)"></rect><rect x="-8" y="-18" width="16" height="14" rx="4.5" fill="none" stroke="var(--svz-state-running)" stroke-width="1.9"></rect><rect x="-3.8" y="-13.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect><rect x="3.8" y="-13.6" width="1.8" height="3.4" rx="0.9" fill="var(--svz-ink)"></rect></g></g></g></g><g data-key="pending:m1"><rect x="335.7" y="589.9" width="7" height="7" rx="1" fill="var(--svz-msg-work)" stroke="var(--svz-ground)" stroke-width="1.2" stroke-linejoin="round"></rect></g></g><g data-layer="travellers"><g data-key="chip:t1" transform="translate(343.22 542.41)"><rect x="-31.1" y="-7.5" width="62.3" height="15" rx="2" fill="var(--svz-ground-2)"></rect><rect x="-31.1" y="-7.5" width="62.3" height="15" rx="2" fill="none" stroke="var(--svz-state-running)" stroke-width="1"></rect><circle cx="-23.1" cy="0" r="2.4" fill="var(--svz-state-running)"></circle><text x="-17.1" y="3.4" font-family="var(--svz-font-mono)" font-size="9.5" font-weight="500" fill="var(--svz-ink)">PAN-101</text></g></g><g data-layer="labels"><text x="541" y="342.9" font-family="var(--svz-font-mono)" font-size="11" font-weight="500" text-anchor="middle" fill="var(--svz-ink)">shelf-mini</text><g><g transform="translate(520.5 353.4)"><circle cx="0" cy="0" r="3.2" fill="var(--svz-state-success)"></circle></g><text x="529.5" y="356.9" font-family="var(--svz-font-mono)" font-size="10" fill="var(--svz-state-success)">online</text></g><text x="655.2" y="579" font-family="var(--svz-font-mono)" font-size="11" font-weight="500" text-anchor="middle" fill="var(--svz-ink)">commander</text><g><g transform="translate(613.7 589.5)"><circle cx="0" cy="0" r="3.4" fill="none" stroke="var(--svz-ink-2)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></circle><circle cx="0" cy="0" r="1.2" fill="var(--svz-ink-2)"></circle></g><text x="622.7" y="593" font-family="var(--svz-font-mono)" font-size="10" fill="var(--svz-ink-2)">hub · 3 roads</text></g><text x="1091" y="619.8" font-family="var(--svz-font-mono)" font-size="11" font-weight="500" text-anchor="middle" fill="var(--svz-ink)">attic-laptop</text><g><g transform="translate(1058.5 630.3)"><circle cx="0" cy="0" r="3.8" fill="none" stroke="var(--svz-state-warning)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></circle><path d="M0 -2 V0 L1.5 1" fill="none" stroke="var(--svz-state-warning)" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"></path></g><text x="1067.5" y="633.8" font-family="var(--svz-font-mono)" font-size="10" fill="var(--svz-state-warning)">stale · 6m</text></g><text x="343.2" y="711" font-family="var(--svz-font-mono)" font-size="11" font-weight="500" text-anchor="middle" fill="var(--svz-ink)">den-tower</text><g><g transform="translate(322.7 721.5)"><circle cx="0" cy="0" r="3.2" fill="var(--svz-state-success)"></circle></g><text x="331.7" y="725" font-family="var(--svz-font-mono)" font-size="10" fill="var(--svz-state-success)">online</text></g></g></svg>
