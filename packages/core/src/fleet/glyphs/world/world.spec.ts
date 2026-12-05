@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { toSvgMarkup } from '../../../display/serialize.js';
 import type { DisplayItem } from '../../../display/types.js';
+import { buildContactSheet } from './contactSheet.js';
 import { box, dotGrid, hatchLines } from './box.js';
 import { groundDots } from './ground.js';
 import { dish, hub, hubLabel } from './hub.js';
@@ -179,7 +180,7 @@ describe('box', () => {
 
 describe('machine glyph and label (SPEC §5)', () => {
   it('glyph shapes match lib.py machine_glyph', () => {
-    const g = (s: Parameters<typeof machineGlyph>[0]) => (machineGlyph(s, 10, 20)[0] as { items: DisplayItem[]; transform: unknown });
+    const g = (s: Parameters<typeof machineGlyph>[0]) => (machineGlyph(s, 10, 20)[0] as unknown as { items: DisplayItem[]; transform: unknown });
     expect(g('stale').transform).toEqual({ tx: 10, ty: 20 });
     expect(g('stale').items[0]).toMatchObject({ kind: 'circle', r: 3.8, stroke: 'state-warning' });
     expect(g('stale').items[1]).toMatchObject({ d: 'M0 -2 V0 L1.5 1' });
@@ -193,7 +194,7 @@ describe('machine glyph and label (SPEC §5)', () => {
     const [name, meta] = machineLabel('den-tower', 'stale', 'stale · 6m', { sx: 100, sy: 50 });
     expect(name).toMatchObject({ kind: 'text', x: 100, y: 69, size: 11, weight: 500, anchor: 'middle', fill: 'ink', font: 'mono' });
     // meta: tw = 10 * 6 = 60; x0 = 100 - 36.5 = 63.5; glyph at (67.5, 79.5); text at (76.5, 83)
-    const g = meta as { items: DisplayItem[] };
+    const g = meta as unknown as { items: DisplayItem[] };
     expect(g.items[0]).toMatchObject({ transform: { tx: 67.5, ty: 79.5 } });
     expect(g.items[1]).toMatchObject({ text: 'stale · 6m', x: 76.5, y: 83, size: 10, fill: 'state-warning' });
   });
@@ -204,7 +205,7 @@ describe('machine glyph and label (SPEC §5)', () => {
     const [name, meta] = hubLabel(project, 3);
     // front corner (1.1, 1.1, 0) -> (0, 52.8)
     expect(name).toMatchObject({ text: 'commander', x: 0, y: 71.8 });
-    expect((meta as { items: DisplayItem[] }).items[1]).toMatchObject({ text: 'hub · 3 roads', fill: 'ink-2' });
+    expect((meta as unknown as { items: DisplayItem[] }).items[1]).toMatchObject({ text: 'hub · 3 roads', fill: 'ink-2' });
   });
 });
 
@@ -235,13 +236,13 @@ describe('hub (SPEC §4)', () => {
     expect(k.map((c) => (c as { r: number }).r)).toContain(2.2);
   });
   it('big dish and small dish', () => {
-    const big = h.list.at(-3) as { transform: unknown; items: DisplayItem[] };
+    const big = h.list.at(-3) as unknown as { transform: unknown; items: DisplayItem[] };
     expect(big.transform).toEqual({ tx: -34.6, ty: -46.1, rotate: -38 });
     expect(big.items[0]).toMatchObject({ rx: 24, ry: 10.1, fill: 'face-top', stroke: 'ink-2' });
     expect(big.items[1]).toMatchObject({ cy: 1.4, rx: 14.9, ry: 5.3, fill: 'face-right' });
     expect(h.list.at(-2)).toMatchObject({ d: 'M-34.6 -46.1 L-47.1 -62.2' });
     expect(h.list.at(-1)).toMatchObject({ kind: 'circle', cx: -47.1, cy: -62.2, r: 2.2, fill: 'ink' });
-    const small = h.list.find((i) => i.kind === 'group' && i.transform?.tx === 9.1) as { transform: unknown; items: DisplayItem[] };
+    const small = h.list.find((i) => i.kind === 'group' && i.transform?.tx === 9.1) as unknown as { transform: unknown; items: DisplayItem[] };
     expect(small.transform).toEqual({ tx: 9.1, ty: -88.3, rotate: 75 });
     expect(small.items[0]).toMatchObject({ rx: 11.5, ry: 4.8 });
   });
@@ -283,5 +284,15 @@ describe('paint is tokens only', () => {
       ...machineLabel('a', 'offline', 'offline · 2h', { sx: 0, sy: 0 }),
     ];
     expect(toSvgMarkup(all)).not.toMatch(/#[0-9a-f]{3,6}|rgb\(/i);
+  });
+});
+
+describe('contact sheet', () => {
+  it('is deterministic, themed and token-only', () => {
+    const a = buildContactSheet('light', '/* css */');
+    expect(a).toBe(buildContactSheet('light', '/* css */'));
+    expect(a).toContain('svz-light');
+    expect(a).toContain('SIMULATED');
+    expect(a).not.toMatch(/#[0-9a-f]{6}/i);
   });
 });
