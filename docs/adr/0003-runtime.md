@@ -23,4 +23,17 @@ Date: 2026-12-05. Status: accepted (commander, delegated). Reversible.
 
 ## Amendment 2026-12-05 (ADR 0005, owner decision: SVG-first)
 
-The runtime owns an `<svg>` root and an HTML overlay, not a `WebGLRenderer`. The context-limit, shared-renderer and renderer-factory sections no longer apply, and the no-WebGL fallback is moot. Render-on-demand is narrowed further: the JS frame loop runs only while event motion is in flight, and the busy loop is CSS. The frame cap, offscreen and hidden pause, motion modes, accessible naming (no live region), theme tokens and dispose rules stand. Theme colours are applied as `var(--svz-*)` directly; JS reads only motion tokens.
+- **What stands:** the runtime contract (calm loop, frame cap, offscreen and hidden pause, motion modes, theme tokens, dispose).
+- **Renderer-neutral:** the runtime no longer hands every scene a `WebGLRenderer`. It owns a sized host element (`SceneContext.host`), and each scene creates its own surface inside it.
+  - Fleet uses an `<svg>` plus an HTML overlay.
+  - A future WebGL scene creates its own canvas, so the context-limit and shared-renderer notes apply only to such scenes.
+  - The renderer-factory section is replaced by scenes owning their surface.
+- **Accessibility:**
+  - The runtime puts the `describe()` name on the host, still at most once a second and with no live region.
+  - The scene sets the role: `role="group"` for Fleet, whose agents are focusable; `role="img"` for a non-interactive canvas.
+- **Render-on-demand is narrower:**
+  - The JS frame loop runs only while event motion is in flight.
+  - Fleet's busy loop is CSS.
+  - Theme colours apply as `var(--svz-*)`; JS reads only motion tokens.
+- **three.js:** not a dependency in v0.1. It returns as an *optional* peer dependency (`peerDependenciesMeta`) in the same change that ships the first WebGL scene. Declaring it before any code imports it would be dead configuration.
+- **SPEC §2:** its three.js mapping is unused for now.

@@ -1,9 +1,11 @@
 /**
- * Runtime contract (ADR 0003 as amended by ADR 0005: SVG-first). Commander-owned.
+ * Runtime contract (ADR 0003 as amended by ADR 0005). Commander-owned.
  *
- * The runtime owns the <svg> root, the HTML overlay (labels that need HTML,
- * the agent card), the event-motion frame loop, motion policy, visibility
- * pausing, accessible naming and disposal. A VizScene lays out and draws.
+ * The runtime is renderer-neutral. It owns a sized host element, the
+ * event-motion frame loop, motion policy, visibility pausing, the accessible
+ * name and disposal. Each VizScene creates its own rendering surface inside
+ * the host: Fleet uses an <svg> plus an HTML overlay (labels, agent card);
+ * a future WebGL scene would create its own canvas.
  */
 import type { EntityRef, FleetData, FleetEvent, FleetState, Millis } from '../model/types.js';
 
@@ -72,10 +74,13 @@ export interface SceneOptions {
 }
 
 export interface SceneContext<O = object> {
-  /** The scene's <svg> root (viewBox in CSS px, matches size). */
-  readonly svg: SVGSVGElement;
-  /** Absolutely positioned HTML layer over the svg, same size. */
-  readonly overlay: HTMLElement;
+  /**
+   * Positioned container the runtime sizes, observes and names (aria-label
+   * from describe()). The scene appends its own surface(s) in mount(), sets the
+   * role that fits them (Fleet: role="group", because agents are focusable;
+   * a non-interactive canvas: role="img"), and removes them in dispose().
+   */
+  readonly host: HTMLElement;
   readonly options: SceneOptions & O;
   readonly motion: MotionTokens;
   readonly size: { width: number; height: number };
@@ -99,7 +104,7 @@ export interface VizScene<O = object> {
   /** Options or motion tokens changed (e.g. host theme switch). */
   restyle(ctx: SceneContext<O>): void;
   focus(ref: EntityRef | null, ctx: SceneContext<O>): void;
-  /** Plain-language summary: the root's accessible name (ADR 0003, SPEC §14). */
+  /** Plain-language summary: the host's accessible name (ADR 0003, SPEC §14). */
   describe(state: FleetState): string;
   dispose(): void;
 }

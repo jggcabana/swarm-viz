@@ -10,7 +10,9 @@ The Fleet MVP's visual language is finished: `docs/design/swarmviz/` (SPEC.md, t
 
 ### Rendering (owner, 2026-12-05): SVG-first
 
-Fleet renders as SVG. three.js stays on the roadmap for a visualization that needs true 3D (task-lattice).
+Fleet renders as SVG. The owner chose SVG-first in the planning session and confirmed it in a side chat: "Yes, use SVG".
+
+three.js stays on the roadmap for visualizations that need real 3D, an orbit camera, shaders, or thousands of entities (e.g. task-lattice). The runtime is renderer-neutral (ADR 0003 amendment): scenes create their own surface in the host element, so a WebGL scene needs no runtime contract change.
 
 - **Rejected: three.js for Fleet.** It would fake a flat drawing in 3D, need workarounds for pixel-width lines, hatching and text, cost a WebGL context per view, and make output hard to test.
 - **Rejected: shipping both renderers in v0.1.** It roughly doubles the scene work.

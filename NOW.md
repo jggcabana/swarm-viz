@@ -10,7 +10,7 @@ state: SVZ-000 scaffold done. Paused by the owner before wave 1. Wave 1 briefs S
    `Copy-Item C:\src\portfolio-plans\setup\ci\gitleaks.yml, C:\src\portfolio-plans\setup\ci\commit-identity.yml C:\src\swarm-viz\.github\workflows\`
 2. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
 3. **Wave 2:**
-   - SVZ-005 RENDER (runtime, `<svg>` root, keyed diff, layers, frame loop, CSS busy loop, focus, card, describe, dispose)
+   - SVZ-005 RENDER (renderer-neutral runtime with host element and frame loop; the Fleet SVG surface with keyed diff, layers, CSS busy loop, focus, card, describe and dispose)
    - SVZ-006 MOTION (pure timelines, SPEC §12)
    - SVZ-007 RELAY (adapter)
 4. **Wave 3:**
@@ -27,10 +27,16 @@ state: SVZ-000 scaffold done. Paused by the owner before wave 1. Wave 1 briefs S
 
 ## Decisions
 
-- **2026-12-05 (owner): SVG-first for Fleet.** three.js is kept for a later true-3D visualization (task-lattice).
-  - Rejected: three.js for Fleet. The design is a flat 2D isometric drawing; WebGL would need workarounds for pixel-width lines, hatching and text, plus a context per view.
-  - Rejected: both renderers. That doubles the MVP scene work.
+- **2026-12-05 (owner): SVG-first for Fleet.** The owner chose it in the planning session and confirmed it in a side chat ("Yes, use SVG"), relayed by that session.
+  - Why: the Claude Design output is a flat isometric drawing with a fixed camera, painter's-order depth, flat faces, 1 px lines, dashes, hatching and CSS-var tokens. lib.py already emits SVG paths. Agents can be focusable elements (SPEC §15.9). There is no WebGL context, it's SSR-safe and jsdom-testable, and the scale is about 60 agents.
+  - three.js is kept for later visualizations that need real 3D, orbit, shaders or thousands of entities.
+  - Rejected: three.js for Fleet, and shipping both renderers.
   - Recorded in ADR 0005 and the amendments to ADRs 0001 and 0003. Reversible.
+- **2026-12-05 (side-chat follow-up): the runtime is renderer-neutral.**
+  - `SceneContext` hands scenes a sized `host` element instead of a WebGLRenderer or a fixed `<svg>`. Each scene creates its own surface (Fleet: `<svg>` plus an HTML overlay; future WebGL: its own canvas).
+  - The runtime names the host from `describe()`, and the scene sets the role (Fleet `group`, because agents are focusable).
+  - three.js becomes an *optional* peer only in the change that ships the first WebGL scene. The side chat asked for it now; I deferred it because nothing imports three yet, so it would be dead configuration (plan 12 §3.6).
+  - Reversible.
 - **2026-12-05 (owner): the MVP is one visualization, Fleet.** It is built from the Machine and Agent building blocks, with nested sub-agents. Agent identity is split into provider, model, harness and effort; marks are governed by the theme. Reversible.
 - **2026-12-05 (owner): the design handoff is fixed input.** `docs/design/swarmviz/` (SPEC, tokens, geometry) is the source of truth. SPEC §15 is resolved in ADR 0005. AGENTS.md now says: no inbox, and WORK is never delivered to the Commander. Reversible.
 - **2026-12-05 (owner): operating model (ADR 0004).** Opus 5.5 is the commander; Sonnet 5.5 `implementer` subagents are the workers, each in its own worktree, at most 3 at once. Review is `reviewer`, or `reviewer-deep` for the model, runtime and relay. This replaces Codex/sol workers for this repo only. Reversible.
