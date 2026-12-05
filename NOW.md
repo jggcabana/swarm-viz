@@ -2,7 +2,7 @@
 updated: 2026-12-06   by: commander
 assignment: none
 branch: main
-state: Wave 1 running. SVZ-001, SVZ-002 and SVZ-003 merged and pushed (4a06adb). SVZ-004 MODEL in deep review; SVZ-006 MOTION implementing. Wave-2 and wave-3 briefs written (SVZ-005 to SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
+state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 running: SVZ-006 MOTION in review; SVZ-005 RENDER and SVZ-007 RELAY implementing. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
 
 ## Next (in order)
 
@@ -24,6 +24,17 @@ state: Wave 1 running. SVZ-001, SVZ-002 and SVZ-003 merged and pushed (4a06adb).
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-004 MODEL merged** after one rework round with `reviewer-deep` (REWORK, then ACCEPT). Fixed: a re-lease left the old holder showing the task; `machine-remove` rebuilt unchanged maps; the immutability spec froze Maps, which does not stop `.set`. Now a 13-event spec snapshots inputs and asserts per-event map sharing. Diff 586 source + 562 spec (1.9x of 600, spec volume asked for by review); justified.
+- **2026-12-06: model contract amended (delegated contract change, flagged for the owner)** (6c87f4f, ADR 0002 amendment), from the deep review:
+  - patch types accept explicit `undefined` (`exactOptionalPropertyTypes`);
+  - leases are exclusive;
+  - `complete`/`fail`/`cancel`/`requeue` take an optional `agentId` fence; a superseded attempt's event is ignored with a `fenced` diagnostic;
+  - `heartbeat` keeps `lastSeenAt = max(prev, at)`; `agent-status` replaces its label;
+  - events are otherwise applied in arrival order, which hosts keep causal.
+  - Rejected: unfenced task events (a late failure would hit the new holder). Reversible (additive).
+- **2026-12-06: `reduce(state, event, { onDiagnostic })`** takes an options object, like `normalize`. Diagnostics are exported types.
+- **2026-12-06: SVZ-005 injects its dependencies on SVZ-006** (`planMotion` and a motion-token reader) so RENDER and MOTION run in parallel; the commander wires the real ones at merge. The chip sprite `at` is the chip position (SVZ-006 finding; contract doc fixed in 8cfefa1).
 
 - **2026-12-06: SVZ-001 LAYOUT merged** (700f21d, barrel 098b20a). Reviewer ACCEPT after one rework round:
   - SPEC §7 followed literally: an absent `activeSubAgents` always exposes the dashed `+?` (the first cut drew it only with ≥3 listed). Hub drawn only with a worker machine or a COMMANDER_ID message (brief rule).
