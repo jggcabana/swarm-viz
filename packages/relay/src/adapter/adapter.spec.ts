@@ -95,7 +95,36 @@ describe('machine and agent mapping', () => {
     expect(send('MachineRegistered', { name: 'Den', capabilities: [] }, M)).toEqual([{ type: 'machine-upsert', at: '2026-11-28T09:00:01Z', machine: { id: 'm1', label: 'Den', role: 'worker' } }]);
     expect(send('MachineRegistered', { name: 'Hub', capabilities: [] }, { machineId: 'commander' })[0]).toMatchObject({ machine: { role: 'commander' } });
     const out = send('AgentRegistered', { role: 'controller', runtime: 'opus-5.5 medium (simulated)', capabilities: [] }, A);
-    expect(out).toEqual([{ type: 'agent-upsert', at: '2026-11-28T09:00:03Z', machineId: 'm1', agent: { id: 'a1', runtimeLabel: 'opus-5.5 medium (simulated)' } }]);
+    expect(out).toEqual([{ type: 'agent-upsert', at: '2026-11-28T09:00:03Z', machineId: 'm1', agent: { id: 'a1', runtimeLabel: 'opus-5.5 medium (simulated)', roleLabel: 'controller' } }]);
+  });
+
+  it('picks only the five identity keys from identify() and survives a throwing identify()', () => {
+    const odd = harness({ identify: () => ({ provider: 'x', secret: 'leak', harness: 7 }) as never });
+    const out = odd.send('AgentRegistered', { role: 'r', runtime: 'rt', capabilities: [] }, A);
+    expect((out[0] as { agent: object }).agent).toEqual({ id: 'a1', runtimeLabel: 'rt', roleLabel: 'r', provider: 'x' });
+
+    const bad = harness({ identify: () => { throw new Error('boom'); } });
+    const res = bad.send('AgentRegistered', { role: 'r', runtime: 'rt', capabilities: [] }, A);
+    expect((res[0] as { agent: object }).agent).toEqual({ id: 'a1', runtimeLabel: 'rt', roleLabel: 'r' });
+    expect(bad.diagnostics.map((d) => d.code)).toEqual(['identify-failed']);
+    expect(bad.adapter.cursor.sequence).toBe(1);
+  });
+
+  it('a throwing onDiagnostic callback cannot stop the stream', () => {
+    const adapter = createRelayAdapter({ onDiagnostic: () => { throw new Error('host bug'); } });
+    expect(adapter.ingest(env(1, 'FutureEvent', {}))).toEqual([]);
+    expect(adapter.cursor.sequence).toBe(1);
+  });
+
+  it('does not advance the cursor when mapping throws, and the event applies on retry', () => {
+    const adapter = createRelayAdapter();
+    let reads = 0;
+    const payload = { capabilities: [] as string[], get name(): string { reads += 1; if (reads === 2) throw new Error('late failure'); return 'm1'; } };
+    const e = env(1, 'MachineRegistered', payload, M);
+    expect(() => adapter.ingest(e)).toThrow('late failure');
+    expect(adapter.cursor).toEqual({ streamId: 's1', sequence: 0 });
+    expect(adapter.ingest(e)).toHaveLength(1);
+    expect(adapter.cursor.sequence).toBe(1);
   });
 
   it('merges identify() output only when the host supplies it', () => {
@@ -257,12 +286,10 @@ describe('messages, approvals and usage', () => {
     ]);
   });
 
-  it('simulated usage flags a known machine once and never invents a machine', () => {
+  it('simulated usage marks the usage window simulated; other sources do not', () => {
     const { send } = harness();
-    const usage = { intervalStart: '2026-11-28T09:00:00Z', intervalEnd: '2026-11-28T09:01:00Z', source: 'simulated', windowPercent: 1 };
-    expect(send('UsageReported', usage, A).map((e) => e.type)).toEqual(['agent-upsert']);
-    send('MachineRegistered', { name: 'm1', capabilities: [] }, M);
-    expect(send('UsageReported', usage, A).map((e) => e.type)).toEqual(['machine-upsert', 'agent-upsert']);
-    expect(send('UsageReported', usage, A).map((e) => e.type)).toEqual(['agent-upsert']);
+    const usage = { intervalStart: '2026-11-28T09:00:00Z', intervalEnd: '2026-11-28T09:01:00Z', windowPercent: 1 };
+    expect(send('UsageReported', { ...usage, source: 'simulated' }, A)).toMatchObject([{ agent: { usage: { windowPercent: 1, simulated: true } } }]);
+    expect((send('UsageReported', { ...usage, source: 'runner' }, A)[0] as { agent: { usage: object } }).agent.usage).toEqual({ windowPercent: 1 });
   });
 });

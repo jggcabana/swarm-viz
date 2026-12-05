@@ -50,9 +50,10 @@ describe('recorded run: fleet (REL-018, 146 events)', () => {
     const den = controllerOf(r.state, 'den-tower');
     const shelf = controllerOf(r.state, 'shelf-mini');
     expect(den?.runtimeLabel).toBe('opus-5.5 medium (simulated)');
+    expect(den?.roleLabel).toBe('controller');
     expect(den?.provider ?? den?.model ?? den?.harness ?? den?.effort).toBeUndefined();
-    expect(den?.usage).toEqual({ windowPercent: 0.055 });
-    expect(shelf?.usage).toEqual({ windowPercent: 0.058 });
+    expect(den?.usage).toEqual({ windowPercent: 0.055, simulated: true });
+    expect(shelf?.usage).toEqual({ windowPercent: 0.058, simulated: true });
   });
 
   it('task holders: den ran out (exhausted, last chip pan-109 failed); shelf is idle holding pan-110 leased', () => {
@@ -60,6 +61,8 @@ describe('recorded run: fleet (REL-018, 146 events)', () => {
     expect(chip(r.state, 'den-controller')).toEqual({ id: 'pan-109', status: 'failed', ref: 'PAN-109' });
     expect(r.state.agents.get('shelf-controller')?.status).toBe('idle');
     expect(chip(r.state, 'shelf-controller')).toEqual({ id: 'pan-110', status: 'leased', ref: 'PAN-110' });
+    // Seq 137 renewed pan-110 to 11:16:29.2323073Z (assigned until 11:16:28.20); the other two leases sit behind the chip.
+    expect(r.state.agents.get('shelf-controller')?.task?.leaseExpiresAt).toBe(1795864589232);
   });
 
   it('messages: 16 sent to the commander (including its own restart check), all acknowledged', () => {
@@ -93,13 +96,24 @@ describe('recorded run: recovery (REL-009, 97 events)', () => {
     expect(a?.status).toBe('idle');
     expect(a?.statusLabel).toBeUndefined();
     expect(chip(r.state, 'attic-worker-1')).toEqual({ id: 'pan-206', status: 'completed', ref: 'PAN-206' });
-    expect(a?.usage).toEqual({ windowPercent: 12 });
+    expect(a?.usage).toEqual({ windowPercent: 12, simulated: true });
+  });
+
+  it('worker-1 seq 73-81: drain wins over a heartbeat exhaustion; an explicit exhausted then online clears it', () => {
+    const at = (n: number): { status: string; label: string | undefined } | undefined => {
+      const a = replay({ events: recoveryRun.events.filter((e) => e.sequence <= n) }).state.agents.get('attic-worker-1');
+      return a && { status: a.status, label: a.statusLabel };
+    };
+    expect(at(73)).toEqual({ status: 'paused', label: 'draining' });
+    expect(at(77)).toEqual({ status: 'paused', label: 'draining' }); // heartbeat exhausted:true does not override operator drain
+    expect(at(79)).toEqual({ status: 'exhausted', label: undefined });
+    expect(at(81)).toEqual({ status: 'idle', label: undefined });
   });
 
   it('worker-2: paused by the operator after completing pan-201 on its second attempt', () => {
     const a = r.state.agents.get('attic-worker-2');
     expect(a?.status).toBe('paused');
     expect(chip(r.state, 'attic-worker-2')).toEqual({ id: 'pan-201', status: 'completed', ref: 'PAN-201' });
-    expect(a?.usage).toEqual({ windowPercent: 22.4 });
+    expect(a?.usage).toEqual({ windowPercent: 22.4, simulated: true });
   });
 });

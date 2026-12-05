@@ -241,4 +241,3 @@ export function validateEnvelope(input: unknown): ValidationResult {
   return error ? refuse('invalid-payload', `${envelope.eventType}: ${error}`) : { outcome: 'accept', envelope };
 }
 
-export const KNOWN_EVENT_TYPES: readonly string[] = Object.keys(SPECS);

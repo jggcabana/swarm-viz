@@ -22,9 +22,16 @@ interface Hold {
   expiresAt?: string;
 }
 
+interface Remembered {
+  status: AgentStatus;
+  label?: string;
+}
+
 type TaskKind = 'complete' | 'fail' | 'cancel' | 'requeue';
 
 const str = (p: Record<string, unknown>, k: string): string | undefined => (typeof p[k] === 'string' ? (p[k] as string) : undefined);
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const IDENTITY_KEYS = ['provider', 'model', 'modelLabel', 'harness', 'effort'] as const;
 const id = (v: string | null | undefined): string | undefined => v ?? undefined;
 
 export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdapter {
@@ -42,16 +49,20 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
   const settled = new Set<string>(); // tasks whose last known transition ended them
   const endedAttempts = new Set<string>();
   const statuses = new Map<string, AgentStatus>();
-  const beforeExhausted = new Map<string, AgentStatus>();
+  const labels = new Map<string, string>();
+  /** Status and label to restore when exhaustion clears; dropped by any other status change. */
+  const beforeExhausted = new Map<string, Remembered>();
   const approvals = new Map<string, string>(); // approvalId -> agentId
-  const beforeApproval = new Map<string, AgentStatus | undefined>();
-  const knownMachines = new Set<string>();
-  const simulatedMachines = new Set<string>();
+  const beforeApproval = new Map<string, Remembered | undefined>();
 
   const diag = (code: RelayDiagnosticCode, message: string, env?: Pick<RelayEnvelope, 'streamId' | 'eventId' | 'sequence'>): void => {
     const d: RelayDiagnostic = { code, message };
     if (env) Object.assign(d, { streamId: env.streamId, eventId: env.eventId, sequence: env.sequence });
-    options.onDiagnostic?.(d);
+    try {
+      options.onDiagnostic?.(d);
+    } catch {
+      // A throwing host callback must not corrupt ordering or projection state.
+    }
   };
 
   function reset(): void {
@@ -60,8 +71,8 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     lastEventId = undefined;
     gapReportedAt = undefined;
     held.clear();
-    for (const m of [boardRefs, holds, owner, chip, statuses, beforeExhausted, approvals, beforeApproval] as Map<string, unknown>[]) m.clear();
-    for (const s of [settled, endedAttempts, knownMachines, simulatedMachines]) s.clear();
+    for (const m of [boardRefs, holds, owner, chip, statuses, beforeExhausted, approvals, beforeApproval, labels] as Map<string, unknown>[]) m.clear();
+    for (const s of [settled, endedAttempts]) s.clear();
   }
 
   // ------------------------------------------------------------ agent status and chips
@@ -69,10 +80,20 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
   function setStatus(out: FleetEvent[], at: string, agentId: string, status: AgentStatus, statusLabel?: string): void {
     if (status === 'exhausted') {
       const prior = statuses.get(agentId);
-      if (prior !== undefined && prior !== 'exhausted') beforeExhausted.set(agentId, prior);
+      if (prior !== undefined && prior !== 'exhausted') beforeExhausted.set(agentId, { status: prior, ...labelOf(agentId) });
     } else beforeExhausted.delete(agentId);
     statuses.set(agentId, status);
+    if (statusLabel !== undefined) labels.set(agentId, statusLabel);
+    else labels.delete(agentId);
     out.push({ type: 'agent-status', at, agentId, status, ...(statusLabel !== undefined ? { statusLabel } : {}) });
+  }
+
+  const labelOf = (agentId: string): { label?: string } => (labels.has(agentId) ? { label: labels.get(agentId) as string } : {});
+
+  /** Puts back a remembered status; idle and busy are recomputed from what the agent holds now. */
+  function restore(out: FleetEvent[], at: string, agentId: string, r: Remembered | undefined): void {
+    const status: AgentStatus = r === undefined ? 'unknown' : r.status === 'idle' || r.status === 'busy' ? (hasRunning(agentId) ? 'busy' : 'idle') : r.status;
+    setStatus(out, at, agentId, status, r?.label);
   }
 
   const hasRunning = (agentId: string): boolean => (holds.get(agentId) ?? []).some((h) => h.status === 'running');
@@ -138,16 +159,20 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
       expiresAt: str(env.payload, 'expiresAt') as string,
       ...(id(env.attemptId) !== undefined ? { attemptId: id(env.attemptId) as string } : {}),
     };
-    if (previous !== undefined) dropHold(previous, taskId);
+    if (previous !== undefined) {
+      // Reassigned without an expiry event: the earlier attempt is superseded and its chip leaves.
+      const old = (holds.get(previous) ?? []).find((h) => h.taskId === taskId);
+      if (old?.attemptId !== undefined && old.attemptId !== hold.attemptId) endedAttempts.add(old.attemptId);
+      if (dropHold(previous, taskId)) {
+        out.push({ type: 'requeue', at: env.timestamp, taskId, agentId: previous });
+        chip.delete(previous);
+      }
+    }
     settled.delete(taskId);
     owner.set(taskId, agentId);
     holds.set(agentId, [...(holds.get(agentId) ?? []).filter((h) => h.taskId !== taskId), hold]);
     promote(out, env.timestamp, agentId);
-    // Reassigned without an expiry event: the new lease already took the chip off the old agent.
-    if (previous !== undefined && previous !== agentId) {
-      if (chip.get(previous)?.taskId === taskId) chip.delete(previous);
-      promote(out, env.timestamp, previous);
-    }
+    if (previous !== undefined && previous !== agentId) promote(out, env.timestamp, previous);
   }
 
   function start(env: RelayEnvelope, out: FleetEvent[]): void {
@@ -206,11 +231,12 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     if (agentId === undefined) return diag('unmapped-event', 'HeartbeatReceived: exhausted without an agentId; nothing to apply', env);
     const now = statuses.get(agentId);
     if (exhausted) {
-      if (now !== 'exhausted') setStatus(out, env.timestamp, agentId, 'exhausted');
+      // Operator control (pause, drain) takes precedence over exhaustion (contract).
+      if (now !== 'exhausted' && now !== 'paused') setStatus(out, env.timestamp, agentId, 'exhausted');
       return;
     }
     const prior = beforeExhausted.get(agentId);
-    if (now === 'exhausted' && prior !== undefined) setStatus(out, env.timestamp, agentId, prior);
+    if (now === 'exhausted' && prior !== undefined) restore(out, env.timestamp, agentId, prior);
   }
 
   function message(env: RelayEnvelope, out: FleetEvent[]): void {
@@ -236,10 +262,6 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
   function usage(env: RelayEnvelope, out: FleetEvent[]): void {
     const p = env.payload;
     const machineId = id(env.machineId) as string;
-    if (p.source === 'simulated' && knownMachines.has(machineId) && !simulatedMachines.has(machineId)) {
-      simulatedMachines.add(machineId);
-      out.push({ type: 'machine-upsert', at: env.timestamp, machine: { id: machineId, simulated: true } });
-    }
     if (p.source === 'unknown') return;
     const windowPercent = typeof p.windowPercent === 'number' ? p.windowPercent : undefined;
     const resetsAt = str(p, 'resetsAt');
@@ -248,7 +270,7 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
       type: 'agent-upsert',
       at: env.timestamp,
       machineId,
-      agent: { id: id(env.agentId) as string, usage: { ...(windowPercent !== undefined ? { windowPercent } : {}), ...(resetsAt !== undefined ? { resetsAt } : {}) } },
+      agent: { id: id(env.agentId) as string, usage: { ...(windowPercent !== undefined ? { windowPercent } : {}), ...(resetsAt !== undefined ? { resetsAt } : {}), ...(p.source === 'simulated' ? { simulated: true } : {}) } },
     });
   }
 
@@ -257,7 +279,10 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     if (requested) {
       const agentId = owner.get(id(env.taskId) as string) ?? id(env.agentId);
       if (agentId === undefined) return diag('approval-unmatched', `ApprovalRequested ${approvalId}: no assignee is known for task ${id(env.taskId)}`, env);
-      if (![...approvals.values()].includes(agentId)) beforeApproval.set(agentId, statuses.get(agentId));
+      if (![...approvals.values()].includes(agentId)) {
+        const now = statuses.get(agentId);
+        beforeApproval.set(agentId, now === undefined ? undefined : { status: now, ...labelOf(agentId) });
+      }
       approvals.set(approvalId, agentId);
       if (statuses.get(agentId) !== 'awaiting-approval') setStatus(out, env.timestamp, agentId, 'awaiting-approval');
       return;
@@ -266,8 +291,25 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     if (agentId === undefined) return diag('approval-unmatched', `ApprovalResolved ${approvalId}: no matching request`, env);
     approvals.delete(approvalId);
     if ([...approvals.values()].includes(agentId) || statuses.get(agentId) !== 'awaiting-approval') return;
-    setStatus(out, env.timestamp, agentId, beforeApproval.get(agentId) ?? 'unknown');
+    restore(out, env.timestamp, agentId, beforeApproval.get(agentId));
     beforeApproval.delete(agentId);
+  }
+
+  /** Heartbeat lease renewals (contract): the live attempt's expiry moves; a shown chip is re-leased with it. */
+  function renew(env: RelayEnvelope, out: FleetEvent[]): void {
+    const agentId = id(env.agentId);
+    if (agentId === undefined) return;
+    const p = env.payload;
+    const renewals: { taskId?: string; attemptId?: string; expiresAt: string }[] = [];
+    if (isRecord(p.renewal)) renewals.push({ ...(id(env.taskId) !== undefined ? { taskId: id(env.taskId) as string } : {}), ...(id(env.attemptId) !== undefined ? { attemptId: id(env.attemptId) as string } : {}), expiresAt: p.renewal.expiresAt as string });
+    if (Array.isArray(p.renewals)) for (const r of p.renewals as Record<string, string>[]) renewals.push({ taskId: r.taskId as string, attemptId: r.attemptId as string, expiresAt: r.expiresAt as string });
+    for (const r of renewals) {
+      const hold = (holds.get(agentId) ?? []).find((h) => h.taskId === r.taskId);
+      if (!hold || (hold.attemptId !== undefined && r.attemptId !== undefined && hold.attemptId !== r.attemptId)) continue; // unmatched proof: nothing renews
+      hold.expiresAt = r.expiresAt;
+      const shown = chip.get(agentId);
+      if (shown?.taskId === hold.taskId && !shown.terminal) out.push(leaseEvent(env.timestamp, agentId, hold));
+    }
   }
 
   function map(env: RelayEnvelope): FleetEvent[] {
@@ -277,20 +319,25 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     const machineId = id(env.machineId) as string;
     switch (env.eventType) {
       case 'MachineRegistered':
-        knownMachines.add(machineId);
         out.push({ type: 'machine-upsert', at, machine: { id: machineId, label: p.name as string, role: machineId === COMMANDER_ID ? 'commander' : 'worker' } });
         break;
       case 'AgentRegistered': {
         const runtime = p.runtime as string;
-        const identity = options.identify?.(runtime) ?? {};
-        const known = Object.fromEntries(Object.entries(identity).filter(([, v]) => v !== undefined));
-        out.push({ type: 'agent-upsert', at, machineId, agent: { id: id(env.agentId) as string, runtimeLabel: runtime, ...known } });
+        const known: Record<string, string> = {};
+        try {
+          const identity: unknown = options.identify?.(runtime);
+          if (isRecord(identity)) for (const k of IDENTITY_KEYS) if (typeof identity[k] === 'string') known[k] = identity[k] as string;
+        } catch (error) {
+          for (const k of Object.keys(known)) delete known[k];
+          diag('identify-failed', `identify() threw for runtime "${runtime}": ${error instanceof Error ? error.message : 'unknown error'}; identity left unknown`, env);
+        }
+        out.push({ type: 'agent-upsert', at, machineId, agent: { id: id(env.agentId) as string, runtimeLabel: runtime, roleLabel: p.role as string, ...known } });
         break;
       }
       case 'HeartbeatReceived':
-        simulatedMachines[p.simulated ? 'add' : 'delete'](machineId);
         out.push({ type: 'heartbeat', at, machineId, simulated: p.simulated as boolean });
         if (typeof p.exhausted === 'boolean') exhaustion(env, out, p.exhausted);
+        renew(env, out);
         break;
       case 'MachineDisconnected':
         out.push({ type: 'machine-upsert', at, machine: { id: machineId, status: 'offline' } });
@@ -356,11 +403,13 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
 
   function apply(entry: { env: RelayEnvelope; unknown: boolean }, out: FleetEvent[]): void {
     const { env } = entry;
+    // Map first: if mapping throws, the cursor has not moved and the event stays held for a retry.
+    const mapped = entry.unknown ? [] : map(env);
     sequence = env.sequence;
     lastEventId = env.eventId;
     gapReportedAt = undefined;
     if (entry.unknown) diag('unknown-event', `unknown event type ${env.eventType}; cursor advanced, no state change`, env);
-    else out.push(...map(env));
+    else out.push(...mapped);
   }
 
   function ingest(input: unknown): readonly FleetEvent[] {
@@ -383,8 +432,8 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     held.set(env.sequence, { env, unknown: result.outcome === 'skip-unknown-event' });
     const out: FleetEvent[] = [];
     for (let next = held.get(sequence + 1); next; next = held.get(sequence + 1)) {
-      held.delete(sequence + 1);
       apply(next, out);
+      held.delete(sequence);
     }
     if (held.size > 0 && gapReportedAt !== sequence + 1) {
       gapReportedAt = sequence + 1;

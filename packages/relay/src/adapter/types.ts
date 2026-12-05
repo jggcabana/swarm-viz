@@ -1,4 +1,3 @@
-import type { AgentStatus } from '@swarmviz/core';
 
 /** A validated SwarmRelay v0.1 envelope (docs/contracts/event-v0.1.md). */
 export interface RelayEnvelope {
@@ -41,7 +40,8 @@ export type RelayDiagnosticCode =
   | 'stale-attempt'
   | 'unknown-status'
   | 'approval-unmatched'
-  | 'unmapped-event';
+  | 'unmapped-event'
+  | 'identify-failed';
 
 export interface RelayDiagnostic {
   code: RelayDiagnosticCode;
@@ -74,4 +74,3 @@ export interface RelayCursor {
   sequence: number;
 }
 
-export type { AgentStatus };
