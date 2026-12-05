@@ -13,7 +13,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "typecheck": "npm run typecheck --workspaces --if-present",
+    "typecheck": "npm run build -w @swarmviz/core -w @swarmviz/relay -w @swarmviz/elements -w @swarmviz/react && npm run typecheck --workspaces --if-present",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest"
   },
