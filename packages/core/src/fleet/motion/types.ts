@@ -9,12 +9,10 @@
  */
 import type { EntityId, FleetEvent, FleetState, MessageKind, Millis } from '../../model/types.js';
 import type { EffectiveMotion, MotionTokens } from '../../runtime/types.js';
+import type { ScreenPoint } from '../iso.js';
 
-/** Screen px in the stage's coordinate space. */
-export interface ScreenPoint {
-  sx: number;
-  sy: number;
-}
+/** Screen px in the stage's coordinate space (the layout's ScreenPoint, SVZ-001). */
+export type { ScreenPoint };
 
 /**
  * Screen anchors the planner needs, supplied by the scene from layoutFleet
