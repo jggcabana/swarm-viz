@@ -191,33 +191,27 @@ const CORNERS = [
 
 // ---------------------------------------------------------------- layout
 
-/**
- * Ring adjustment: rotation in degrees, a radius multiplier and a glyph tier. The SPEC §3 ring is tier 0, rot 0,
- * rScale 1. Tier 1 is the SPEC §9 density treatment (machine 0.82, agent 0.8, no state line on online machines);
- * tier 2 is the same rule one step tighter.
- */
+/** Ring adjustment: rotation in degrees and a radius multiplier. The SPEC §3 ring is { rot: 0, rScale: 1 }. */
 interface RingAdjust {
   readonly rot: number;
   readonly rScale: number;
-  readonly tier: 0 | 1 | 2;
 }
-const SPEC_RING: RingAdjust = { rot: 0, rScale: 1, tier: 0 };
-const TIER_SCALES: readonly (readonly [machine: number, agent: number])[] = [
-  [1, 1],
-  [DENSITY_MACHINE_SCALE, DENSITY_AGENT_SCALE],
-  [0.7, 0.65],
-];
-const RING_SCALES = [1, 1.1, 1.2, 1.35, 1.5, 1.75, 2] as const;
-const RING_ROTATIONS = 16;
+const SPEC_RING: RingAdjust = { rot: 0, rScale: 1 };
+const RING_SCALES = Array.from({ length: 11 }, (_, i) => 1 + i * 0.05);
+const RING_ROTATIONS = 48;
+/** The rule restores clearance; it never zooms the stage by more than this factor over the SVZ-012 fit. */
+const MAX_ZOOM = 1.03;
 /** Stages narrower than this (px, shorter side) are phone stages: the only ones the clear-label rule adjusts. */
 const PHONE_STAGE = 480;
 
 /**
  * SPEC §3 labels last and never covered. On a fitted phone stage (shorter side under 480 px, S < 48, no fixed scale or
- * positions, below the density threshold) the SPEC ring is kept when no glyph body covers a label or chip and no two labels or chips
- * collide. Otherwise every glyph tier, ring rotation (one period in 16 steps) and radius multiplier is laid out; the
- * clash-free layout with the largest drawn machine size (S x tier machine scale) wins (ties go to the earlier candidate: smaller tier, radius, rotation). If none
- * is clean the SPEC ring is kept unchanged. Pure and deterministic; never taken at S >= 48.
+ * positions, below the density threshold) the SPEC ring is kept when no glyph body covers a label or chip and no two
+ * labels or chips collide. Otherwise ring rotation (one period in 48 steps) and radius multiplier (1 to 1.5) are
+ * laid out at the SPEC scales, and a candidate is eligible when it is clash-free, keeps every machine anchor PADDING px
+ * inside the stage, and has S in [S0, 1.03 * S0] where S0 is the SPEC ring's S. The eligible layout with the largest S
+ * wins (ties go to the earlier candidate: smaller radius, nearer rotation). If none is eligible the SPEC ring stands
+ * unchanged. Pure and deterministic; never taken at S >= 48.
  */
 export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
   const base = layoutRing(state, view, SPEC_RING);
@@ -226,22 +220,18 @@ export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
   if (Math.min(view.width, view.height) >= PHONE_STAGE) return base;
   if (clashes(base, state) === 0) return base;
   let best: FleetLayout | undefined;
-  let bestSize = 0;
-  for (const tier of [0, 1, 2] as const)
-    for (const rScale of RING_SCALES)
-      for (let k = 0; k < RING_ROTATIONS; k++) {
-        // Nearest to the SPEC angle first: 0, +1, -1, +2, ...
-        const step = k === 0 ? 0 : k % 2 === 1 ? (k + 1) / 2 : -k / 2;
-        const l = layoutRing(state, view, { rot: (step * 360) / n / RING_ROTATIONS, rScale, tier });
-        // Size a machine is drawn at: S x the tier's machine scale, so shrinking glyphs is not free.
-        const size = l.S * (TIER_SCALES[tier] as readonly [number, number])[0];
-        if (size > bestSize && clashes(l, state) === 0) {
-          best = l;
-          bestSize = size;
-        }
-      }
+  for (const rScale of RING_SCALES)
+    for (let k = 0; k < RING_ROTATIONS; k++) {
+      // Nearest to the SPEC angle first: 0, +1, -1, +2, ...
+      const step = k === 0 ? 0 : k % 2 === 1 ? (k + 1) / 2 : -k / 2;
+      const l = layoutRing(state, view, { rot: (step * 360) / n / RING_ROTATIONS, rScale });
+      if (l.S < base.S || l.S > base.S * MAX_ZOOM || (best !== undefined && l.S <= best.S)) continue;
+      if (!l.machines.every((m) => m.anchor.sx >= PADDING && m.anchor.sx <= view.width - PADDING)) continue;
+      if (clashes(l, state) === 0) best = l;
+    }
   return best ?? base;
 }
+
 // ---------------------------------------------------------------- label and body clearance
 
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
@@ -331,10 +321,9 @@ function layoutRing(state: FleetState, view: LayoutView, adj: RingAdjust): Fleet
     }
   }
 
-  const dense = N >= DENSITY_MACHINES || adj.tier > 0;
-  const [tierMs, tierAk] = TIER_SCALES[adj.tier] as readonly [number, number];
-  const ms = N >= DENSITY_MACHINES ? DENSITY_MACHINE_SCALE : tierMs;
-  const ak = N >= DENSITY_MACHINES ? DENSITY_AGENT_SCALE : tierAk;
+  const dense = N >= DENSITY_MACHINES;
+  const ms = dense ? DENSITY_MACHINE_SCALE : 1;
+  const ak = dense ? DENSITY_AGENT_SCALE : 1;
   const R = clamp(2.2 + 0.65 * N, 6.5, 10) * adj.rScale;
 
   const protos: Proto[] = workers.map((m, i) => {
