@@ -10,3 +10,4 @@ export type {
   RunningTimeline,
   Timeline,
 } from './motion/types.js';
+export * from './glyphs/index.js';
