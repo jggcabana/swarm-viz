@@ -126,8 +126,9 @@ describe('toFleetData', () => {
               statusLabel: 'working',
               provider: 'anthropic',
               runtimeLabel: 'opus-5.5 medium',
+              roleLabel: 'controller',
               activeSubAgents: 2,
-              usage: { windowPercent: 40, resetsAt: '2026-12-05T10:00:00.000Z' },
+              usage: { windowPercent: 40, resetsAt: '2026-12-05T10:00:00.000Z', simulated: true },
               task: { id: 't1', ref: 'PAN-1', status: 'running', leaseExpiresAt: '2026-12-05T09:20:00.000Z' },
               agents: [
                 { id: 'a2', label: 'a2', status: 'unknown' },
