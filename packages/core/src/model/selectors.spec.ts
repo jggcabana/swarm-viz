@@ -80,3 +80,12 @@ describe('subAgentOverflow', () => {
     expect(subAgentOverflow(s.agents.get('c')!, 3)).toEqual({ shown: 2, extra: 0, unknown: false });
   });
 });
+
+describe('subAgentOverflow without a count', () => {
+  it('absent count with more listed than the cap: +N for the hidden listed ones and +? for the unknown', () => {
+    const s = normalize({
+      machines: [{ id: 'm', agents: [{ id: 'c', agents: [{ id: 'a' }, { id: 'b' }, { id: 'c2' }, { id: 'd' }] }] }],
+    });
+    expect(subAgentOverflow(s.agents.get('c')!, 3)).toEqual({ shown: 3, extra: 1, unknown: true });
+  });
+});

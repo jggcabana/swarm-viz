@@ -37,7 +37,11 @@ export interface SubAgentOverflow {
   unknown: boolean;
 }
 
-/** SPEC §7: +N when activeSubAgents exceeds what is drawn; +? when a controller's count is absent. */
+/**
+ * Expects the machine's controller (depth 0): only a controller can show the +? badge, so
+ * `unknown` is false for any deeper agent. When the count is absent, `extra` counts only the
+ * listed sub-agents hidden by the cap.
+ * SPEC §7: +N when activeSubAgents exceeds what is drawn; +? when a controller's count is absent. */
 export function subAgentOverflow(agent: AgentState, cap: number): SubAgentOverflow {
   const listed = agent.childIds.length;
   const shown = Math.min(listed, Math.max(0, cap));

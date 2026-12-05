@@ -18,7 +18,9 @@ export type DiagnosticCode =
   | 'unknown-agent'
   | 'unknown-task'
   | 'unknown-message'
-  | 'invalid-parent';
+  | 'invalid-parent'
+  /** A task event named an agent that is not the current holder (superseded attempt). */
+  | 'fenced';
 
 /** Reported through an optional callback; the model layer never throws on bad data. */
 export interface Diagnostic {

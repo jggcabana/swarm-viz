@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { normalize, type Diagnostic } from './normalize.js';
 import { reduce } from './reduce.js';
-import type { AgentPatch, FleetEvent, FleetState, MachinePatch } from './types.js';
+import type { FleetEvent, FleetState } from './types.js';
 
 function deepFreeze<T>(o: T): T {
   if (o && typeof o === 'object' && !Object.isFrozen(o)) {
@@ -45,7 +45,7 @@ const base = (): FleetState =>
 
 function run(event: FleetEvent, s: FleetState = base()): { next: FleetState; diags: Diagnostic[]; s: FleetState } {
   const diags: Diagnostic[] = [];
-  return { next: reduce(s, event, (d) => diags.push(d)), diags, s };
+  return { next: reduce(s, event, { onDiagnostic: (d) => diags.push(d) }), diags, s };
 }
 
 describe('reduce: machines', () => {
@@ -57,7 +57,7 @@ describe('reduce: machines', () => {
     expect(next.agents).toBe(s.agents);
     expect(next.asOf).toBe(T0 + 5000);
 
-    const merged = reduce(next, { type: 'machine-upsert', at: at(6), machine: { id: 'm0', status: 'online', label: undefined, lastSeenAt: at(6) } as unknown as MachinePatch });
+    const merged = reduce(next, { type: 'machine-upsert', at: at(6), machine: { id: 'm0', status: 'online', label: undefined, lastSeenAt: at(6) } });
     expect(merged.machines.get('m0')).toMatchObject({ label: 'Zero', status: 'online', lastSeenAt: T0 + 6000 });
   });
 
@@ -93,7 +93,7 @@ describe('reduce: agents', () => {
   });
 
   it('agent-upsert merges a patch and leaves undefined fields', () => {
-    const { next } = run({ type: 'agent-upsert', at: at(1), machineId: 'm1', agent: { id: 'c1', status: undefined, model: 'claude-opus-5-5' } as unknown as AgentPatch });
+    const { next } = run({ type: 'agent-upsert', at: at(1), machineId: 'm1', agent: { id: 'c1', status: undefined, model: 'claude-opus-5-5' } });
     expect(next.agents.get('c1')).toMatchObject({ status: 'busy', model: 'claude-opus-5-5', activeSubAgents: 3 });
   });
 
@@ -219,5 +219,88 @@ describe('reduce: purity', () => {
     const s = base();
     expect(reduce(s, { type: 'heartbeat', at: at(-100), machineId: 'm1' }).asOf).toBe(T0);
     expect(reduce(s, { type: 'heartbeat', at: at(100), machineId: 'm1' }).asOf).toBe(T0 + 100000);
+  });
+});
+
+describe('reduce: exclusive leases and fencing', () => {
+  it('lease moves a task: lease t->A then t->B leaves A without it and complete only changes B', () => {
+    const a = reduce(base(), { type: 'lease', at: at(1), agentId: 'c2', task: { id: 't1', status: 'leased' } });
+    expect(a.agents.get('c1')!.task).toBeUndefined();
+    expect(a.agents.get('c2')!.task).toEqual({ id: 't1', status: 'leased' });
+    const done = reduce(a, { type: 'complete', at: at(2), taskId: 't1' });
+    expect(done.agents.get('c2')!.task!.status).toBe('completed');
+    expect(done.agents.get('c1')!.task).toBeUndefined();
+    expect(done.agents.get('s1')).toBe(a.agents.get('s1'));
+  });
+
+  it.each(['complete', 'fail', 'cancel', 'requeue'] as const)('%s fenced to a non-holder is ignored and diagnosed', (type) => {
+    const { next, diags, s } = run({ type, at: at(1), taskId: 't1', agentId: 'c2' });
+    expect(next).toBe(s);
+    expect(diags.map((d) => d.code)).toEqual(['fenced']);
+  });
+
+  it('a fence naming the holder applies', () => {
+    const { next, diags } = run({ type: 'complete', at: at(1), taskId: 't1', agentId: 'c1' });
+    expect(next.agents.get('c1')!.task!.status).toBe('completed');
+    expect(diags).toEqual([]);
+    expect('task' in run({ type: 'requeue', at: at(1), taskId: 't1', agentId: 'c1' }).next.agents.get('c1')!).toBe(false);
+  });
+
+  it('a late complete from a superseded attempt cannot touch the new holder', () => {
+    const moved = reduce(base(), { type: 'lease', at: at(1), agentId: 'c2', task: { id: 't1', status: 'running' } });
+    const late = reduce(moved, { type: 'complete', at: at(2), taskId: 't1', agentId: 'c1' });
+    expect(late).toBe(moved);
+  });
+});
+
+describe('reduce: heartbeat ordering', () => {
+  it('an out-of-order beat never ages the machine', () => {
+    const a = reduce(base(), { type: 'heartbeat', at: at(10), machineId: 'm1' });
+    const b = reduce(a, { type: 'heartbeat', at: at(5), machineId: 'm1' });
+    expect(b.machines.get('m1')).toMatchObject({ status: 'online', lastSeenAt: T0 + 10000 });
+    expect(b.asOf).toBe(T0 + 10000);
+  });
+});
+
+describe('reduce: machine-remove sharing', () => {
+  it('reuses agents and messages when nothing referenced the machine', () => {
+    const s = reduce(base(), { type: 'machine-upsert', at: at(1), machine: { id: 'm0' } });
+    const next = reduce(s, { type: 'machine-remove', at: at(2), machineId: 'm0' });
+    expect(next.agents).toBe(s.agents);
+    expect(next.messages).toBe(s.messages);
+    expect(next.machines.has('m0')).toBe(false);
+  });
+});
+
+describe('reduce: immutability and structural sharing for every event type', () => {
+  type MapName = 'machines' | 'agents' | 'messages';
+  const msg = { id: 'n1', from: 'm1', to: 'commander', kind: 'status', sentAt: at(3), acked: false } as const;
+  const cases: [FleetEvent, MapName[]][] = [
+    [{ type: 'machine-upsert', at: at(3), machine: { id: 'm0', label: 'new' } }, ['agents', 'messages']],
+    [{ type: 'machine-remove', at: at(3), machineId: 'm2' }, []],
+    [{ type: 'heartbeat', at: at(3), machineId: 'm1' }, ['agents', 'messages']],
+    [{ type: 'agent-upsert', at: at(3), machineId: 'm1', parentId: 'c1', agent: { id: 'n' } }, ['machines', 'messages']],
+    [{ type: 'agent-remove', at: at(3), agentId: 's1' }, ['machines', 'messages']],
+    [{ type: 'agent-status', at: at(3), agentId: 'c1', status: 'idle' }, ['machines', 'messages']],
+    [{ type: 'lease', at: at(3), agentId: 's1', task: { id: 't7', status: 'leased' } }, ['machines', 'messages']],
+    [{ type: 'complete', at: at(3), taskId: 't1' }, ['machines', 'messages']],
+    [{ type: 'fail', at: at(3), taskId: 't1' }, ['machines', 'messages']],
+    [{ type: 'cancel', at: at(3), taskId: 't1' }, ['machines', 'messages']],
+    [{ type: 'requeue', at: at(3), taskId: 't1' }, ['machines', 'messages']],
+    [{ type: 'message', at: at(3), message: msg }, ['machines', 'agents']],
+    [{ type: 'message-ack', at: at(3), messageId: 'x1' }, ['machines', 'agents']],
+  ];
+
+  it('covers all 13 event types', () => {
+    expect(new Set(cases.map(([e]) => e.type)).size).toBe(13);
+  });
+
+  it.each(cases)('$0.type leaves its input unchanged and shares untouched maps', (event, shared) => {
+    const s = base();
+    const before = structuredClone(s);
+    const next = reduce(s, event);
+    expect(next).not.toBe(s);
+    expect(s).toEqual(before);
+    for (const name of shared) expect(next[name]).toBe(s[name]);
   });
 });

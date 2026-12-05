@@ -43,10 +43,30 @@ function patchAgent(a: AgentState, p: AgentPatch, diag?: OnDiagnostic): AgentSta
   return same(out, a) ? a : out;
 }
 
-function holders(state: FleetState, taskId: EntityId): AgentState[] {
-  const out: AgentState[] = [];
-  for (const a of state.agents.values()) if (a.task?.id === taskId) out.push(a);
-  return out;
+export interface ReduceOptions {
+  onDiagnostic?: OnDiagnostic | undefined;
+}
+
+/**
+ * The agent holding a task. null = nobody holds it (unknown task). undefined = the event is
+ * fenced to a different agent: already diagnosed, the caller returns the state unchanged.
+ */
+function holderOf(
+  state: FleetState,
+  taskId: EntityId,
+  fence: EntityId | undefined,
+  eventType: string,
+  onDiagnostic?: OnDiagnostic,
+): AgentState | null | undefined {
+  for (const a of state.agents.values()) {
+    if (a.task?.id !== taskId) continue;
+    if (fence !== undefined && fence !== a.id) {
+      onDiagnostic?.({ code: 'fenced', id: taskId, message: `${eventType}: task ${taskId} is held by ${a.id}, not ${fence}; ignored` });
+      return undefined;
+    }
+    return a;
+  }
+  return null;
 }
 
 /**
@@ -54,7 +74,8 @@ function holders(state: FleetState, taskId: EntityId): AgentState[] {
  * references an unknown entity (or changes nothing) returns the same state object;
  * unknown references are reported through onDiagnostic and never create entities.
  */
-export function reduce(state: FleetState, event: FleetEvent, onDiagnostic?: OnDiagnostic): FleetState {
+export function reduce(state: FleetState, event: FleetEvent, options: ReduceOptions = {}): FleetState {
+  const onDiagnostic = options.onDiagnostic;
   const at = parseTime(event.at);
   if (at === undefined) {
     onDiagnostic?.({ code: 'invalid-time', message: `event ${event.type}: "at" is not ISO 8601` });
@@ -91,17 +112,19 @@ export function reduce(state: FleetState, event: FleetEvent, onDiagnostic?: OnDi
       if (!state.machines.has(event.machineId)) return unknown('unknown-machine', event.machineId);
       const machines = new Map(state.machines);
       machines.delete(event.machineId);
-      const agents = new Map([...state.agents].filter(([, a]) => a.machineId !== event.machineId));
-      const messages = new Map(
-        [...state.messages].filter(([, m]) => m.from !== event.machineId && m.to !== event.machineId),
-      );
-      return commit(state, at, { machines, agents, messages });
+      const keptAgents = [...state.agents].filter(([, a]) => a.machineId !== event.machineId);
+      const keptMessages = [...state.messages].filter(([, m]) => m.from !== event.machineId && m.to !== event.machineId);
+      return commit(state, at, {
+        machines,
+        agents: keptAgents.length === state.agents.size ? state.agents : new Map(keptAgents),
+        messages: keptMessages.length === state.messages.size ? state.messages : new Map(keptMessages),
+      });
     }
 
     case 'heartbeat': {
       const m = state.machines.get(event.machineId);
       if (!m) return unknown('unknown-machine', event.machineId);
-      const next: MachineState = { ...m, status: 'online', lastSeenAt: at };
+      const next: MachineState = { ...m, status: 'online', lastSeenAt: Math.max(m.lastSeenAt ?? at, at) };
       if (event.simulated !== undefined) next.simulated = event.simulated;
       const machines = new Map(state.machines);
       machines.set(m.id, next);
@@ -195,6 +218,13 @@ export function reduce(state: FleetState, event: FleetEvent, onDiagnostic?: OnDi
       const a = state.agents.get(event.agentId);
       if (!a) return unknown('unknown-agent', event.agentId);
       const agents = new Map(state.agents);
+      // Exclusive: the task leaves any other agent that held it.
+      for (const other of state.agents.values()) {
+        if (other.id !== a.id && other.task?.id === event.task.id) {
+          const { task: _task, ...rest } = other;
+          agents.set(other.id, rest);
+        }
+      }
       agents.set(a.id, { ...a, task: taskToState(event.task, onDiagnostic) });
       return commit(state, at, { agents });
     }
@@ -203,27 +233,22 @@ export function reduce(state: FleetState, event: FleetEvent, onDiagnostic?: OnDi
     case 'fail':
     case 'cancel': {
       const status: TaskStatus = event.type === 'complete' ? 'completed' : event.type === 'fail' ? 'failed' : 'cancelled';
-      const held = holders(state, event.taskId);
-      if (held.length === 0) return unknown('unknown-task', event.taskId);
+      const holder = holderOf(state, event.taskId, event.agentId, event.type, onDiagnostic);
+      if (holder === undefined) return state;
+      if (holder === null) return unknown('unknown-task', event.taskId);
+      if (!holder.task || holder.task.status === status) return state;
       const agents = new Map(state.agents);
-      let changed = false;
-      for (const a of held) {
-        if (a.task && a.task.status !== status) {
-          agents.set(a.id, { ...a, task: { ...a.task, status } });
-          changed = true;
-        }
-      }
-      return changed ? commit(state, at, { agents }) : state;
+      agents.set(holder.id, { ...holder, task: { ...holder.task, status } });
+      return commit(state, at, { agents });
     }
 
     case 'requeue': {
-      const held = holders(state, event.taskId);
-      if (held.length === 0) return unknown('unknown-task', event.taskId);
+      const holder = holderOf(state, event.taskId, event.agentId, event.type, onDiagnostic);
+      if (holder === undefined) return state;
+      if (holder === null) return unknown('unknown-task', event.taskId);
+      const { task: _task, ...rest } = holder;
       const agents = new Map(state.agents);
-      for (const a of held) {
-        const { task: _task, ...rest } = a;
-        agents.set(a.id, rest);
-      }
+      agents.set(holder.id, rest);
       return commit(state, at, { agents });
     }
 
