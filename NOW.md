@@ -2,7 +2,7 @@
 updated: 2026-12-06   by: commander
 assignment: none
 branch: main
-state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (SVZ-005, SVZ-006, SVZ-007). Running: SVZ-008 WRAPPERS and SVZ-011 MOTION-FENCE/STALE-CLOCK. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
+state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (SVZ-005, SVZ-006, SVZ-007). SVZ-011 merged. Running: SVZ-008 WRAPPERS in review; SVZ-010 RELAY-LOAD implementing. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
 
 ## Next (in order)
 
@@ -29,6 +29,10 @@ state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-011 MOTION-FENCE/STALE-CLOCK merged.** Reviewer ACCEPT, no fixes. The planner honours the `agentId` fence and plans only real transitions; the overflow token slides into slot 1 on ack; the trail retracts on the return leg; one runtime timeout at the next stale deadline (from `options.now`, clamped to 2^31-1, cleared in dispose) turns a silent fleet stale; the card shows ` · simulated` and a structural role fallback. Commander-approved scope addition: `fleet/scene/scene.spec.ts` (its header expectation follows from the brief). Accepted limits: the `+N` count steps down at ack time without animating (no draw key for it in the contract); P3 test gaps (clamp, clearTimeout spy). Diff 284 vs 380.
+- **2026-12-06: React dev dependencies** (react and react-dom 19.3.1, @types/react 19.3.3, @types/react-dom 19.3.0, exact) and the `elements` and `react` vitest projects added at the root (b1745e4) for SVZ-008. The React package keeps `react` as a peer.
+- **2026-12-06: usage limit hit twice** (5-hour window); in-flight agents were resumed after each reset, with no lost work.
 
 - **2026-12-06: SVZ-007 RELAY merged** after two rework rounds with `reviewer-deep` (REWORK, REWORK, ACCEPT). Validation matches every `kind: event` fixture; both recordings replay with no reducer diagnostics (relay diagnostics only for the three recorded ResultRejected events).
   - Honesty fixes from review: restores never resurrect a status the stream replaced (only heartbeat-driven exhaustion is restorable; operator control wins); the cursor advances only after mapping; the `identify()` hook is sandboxed to five keys.
