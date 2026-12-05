@@ -1,0 +1,124 @@
+/* SwarmViz Fleet styles (exported at merge as @swarmviz/core/styles.css). Colours and durations are
+ * tokens from tokens.css; nothing here is a literal colour. */
+
+/* SPEC §12.5 busy loop: body and eyes of busy, non-stale agents only. The only loop; pure CSS. */
+@keyframes svz-breathe {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-1.4px);
+  }
+}
+.svz-busy {
+  animation: svz-breathe var(--svz-dur-busy, 2400ms) var(--svz-ease-breathe, cubic-bezier(0.37, 0, 0.63, 1)) infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .svz-busy {
+    animation: none;
+  }
+}
+[data-motion='reduced'] .svz-busy,
+[data-motion='off'] .svz-busy {
+  animation: none;
+}
+
+/* Focus ring for the roving-tabindex groups. */
+.svz-fleet [tabindex]:focus {
+  outline: none;
+}
+.svz-fleet [tabindex]:focus-visible {
+  outline: 1px solid var(--svz-ink);
+  outline-offset: 2px;
+}
+
+/* SPEC §11 agent card. */
+.svz-card {
+  padding: 14px 16px 16px;
+  background: var(--svz-ground-2);
+  border: 1px solid var(--svz-edge-2);
+  border-radius: var(--svz-radius, 2px);
+  color: var(--svz-ink);
+  font: 11px/1.4 var(--svz-font-mono);
+}
+.svz-card-compact {
+  padding: 10px 12px;
+}
+.svz-card-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.svz-card-compact .svz-card-head {
+  margin-bottom: 6px;
+}
+.svz-card-titles {
+  flex: 1;
+  min-width: 0;
+}
+.svz-card-title {
+  font-size: 12px;
+  font-weight: 500;
+}
+.svz-card-sub,
+.svz-card-line {
+  color: var(--svz-ink-2);
+}
+.svz-card-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.svz-card-glyph {
+  display: inline-flex;
+}
+.svz-card-grid {
+  display: grid;
+  grid-template-columns: 76px 1fr;
+  row-gap: 6px;
+  align-items: center;
+}
+.svz-card-k {
+  color: var(--svz-ink-2);
+}
+.svz-card-v {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.svz-unknown {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--svz-state-unknown);
+}
+.svz-unknown-box {
+  display: inline-grid;
+  place-items: center;
+  width: 16px;
+  height: 16px;
+  box-sizing: border-box;
+  border: 1px dashed var(--svz-state-unknown);
+  border-radius: var(--svz-radius, 2px);
+}
+.svz-bar {
+  position: relative;
+  flex: 1;
+  height: 4px;
+  background: var(--svz-edge);
+}
+.svz-bar-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--svz-ink-2);
+}
+.svz-bar-unknown {
+  background: none;
+  box-sizing: border-box;
+  border: 1px dashed var(--svz-state-unknown);
+}
