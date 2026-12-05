@@ -66,6 +66,8 @@ export interface UsageWindow {
   /** 0..100; absent = unknown. */
   windowPercent?: number;
   resetsAt?: Iso8601;
+  /** True when the source labels this reading simulated; shown as such. Absent = not stated. */
+  simulated?: boolean;
 }
 
 export interface AgentData {
@@ -86,6 +88,8 @@ export interface AgentData {
   effort?: string;
   /** Raw free-text runtime from the source (e.g. relay "opus-5.5 medium (simulated)"), shown verbatim. Never parsed by the library. */
   runtimeLabel?: string;
+  /** Raw role text from the source (e.g. relay "controller", "mock"), shown verbatim in the card. Never parsed. */
+  roleLabel?: string;
   usage?: UsageWindow;
   task?: TaskRef;
   /** Sub-agents this agent reports running. May exceed agents.length (drawn as +N); absent = unknown (+?). */
@@ -196,7 +200,7 @@ export interface AgentState extends Omit<AgentData, 'agents' | 'task' | 'usage' 
   depth: number;
   childIds: readonly EntityId[];
   task?: Omit<TaskRef, 'leaseExpiresAt'> & { leaseExpiresAt?: Millis };
-  usage?: { windowPercent?: number; resetsAt?: Millis };
+  usage?: { windowPercent?: number; resetsAt?: Millis; simulated?: boolean };
 }
 
 export interface MessageState extends Omit<MessageData, 'sentAt'> {

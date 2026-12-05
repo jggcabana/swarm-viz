@@ -55,6 +55,7 @@ export const AGENT_PASSTHROUGH = [
   'harness',
   'effort',
   'runtimeLabel',
+  'roleLabel',
   'activeSubAgents',
 ] as const;
 
@@ -78,6 +79,7 @@ export function usageToState(
 ): NonNullable<AgentState['usage']> {
   const out: NonNullable<AgentState['usage']> = {};
   if (usage.windowPercent !== undefined) out.windowPercent = usage.windowPercent;
+  if (usage.simulated !== undefined) out.simulated = usage.simulated;
   if (usage.resetsAt !== undefined) {
     const ms = parseTime(usage.resetsAt);
     if (ms === undefined) {
@@ -214,6 +216,7 @@ function agentToData(state: FleetState, id: string): AgentData {
   if (a.usage) {
     const u: UsageWindow = {};
     if (a.usage.windowPercent !== undefined) u.windowPercent = a.usage.windowPercent;
+    if (a.usage.simulated !== undefined) u.simulated = a.usage.simulated;
     if (a.usage.resetsAt !== undefined) u.resetsAt = formatTime(a.usage.resetsAt);
     out.usage = u;
   }

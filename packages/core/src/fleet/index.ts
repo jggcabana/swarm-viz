@@ -11,3 +11,7 @@ export type {
   Timeline,
 } from './motion/types.js';
 export * from './glyphs/index.js';
+export { planMotion } from './motion/plan.js';
+export { startAll, sampleAll, isIdle } from './motion/running.js';
+export { DEFAULT_MOTION_TOKENS, parseMotionTokens } from './motion/tokens.js';
+export { bezier, linear } from './motion/ease.js';
