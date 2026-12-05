@@ -53,6 +53,8 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
   const machineOf = new Map<string, string>(); // agentId -> machineId, from envelopes
   /** Status and label to restore when exhaustion clears; dropped by any other status change. */
   const beforeExhausted = new Map<string, Remembered>();
+  const subsOf = new Map<string, Set<string>>(); // controllerId -> sub-agent ids in the last accepted load
+  const subChip = new Map<string, string>(); // sub-agent id -> taskId its chip shows (heartbeat load)
   const approvals = new Map<string, string>(); // approvalId -> agentId
   const beforeApproval = new Map<string, Remembered | undefined>();
 
@@ -72,7 +74,7 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     lastEventId = undefined;
     gapReportedAt = undefined;
     held.clear();
-    for (const m of [boardRefs, holds, owner, chip, statuses, beforeExhausted, approvals, beforeApproval, labels, machineOf] as Map<string, unknown>[]) m.clear();
+    for (const m of [boardRefs, holds, owner, chip, statuses, beforeExhausted, approvals, beforeApproval, labels, machineOf, subsOf, subChip] as Map<string, unknown>[]) m.clear();
     for (const s of [settled, endedAttempts]) s.clear();
   }
 
@@ -102,10 +104,11 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
   const leaseEvent = (at: string, agentId: string, h: Hold): FleetEvent => ({ type: 'lease', at, agentId, task: taskRef(h) });
 
   /** The chip the agent already shows changes in place (running, renewed expiry): no new motion. */
-  const taskUpsert = (at: string, agentId: string, h: Hold): FleetEvent => ({
+  const taskUpsert = (at: string, agentId: string, h: Hold, machineId: string = machineOf.get(agentId) as string, parentId?: string): FleetEvent => ({
     type: 'agent-upsert',
     at,
-    machineId: machineOf.get(agentId) as string,
+    machineId,
+    ...(parentId !== undefined ? { parentId } : {}),
     agent: { id: agentId, task: taskRef(h) },
   });
 
@@ -117,7 +120,17 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     const next = list.find((h) => h.status === 'running') ?? list[0];
     if (!next) return;
     chip.set(agentId, { taskId: next.taskId, terminal: false });
+    for (const [sub, task] of subChip) if (task === next.taskId) subChip.delete(sub); // the lease is exclusive: the reducer moves the chip here
     out.push(leaseEvent(at, agentId, next));
+  }
+
+  /** A task ended or moved off its holder: sub-agent chips showing it end with it (fenced to the sub-agent). */
+  function endSubChips(out: FleetEvent[], at: string, taskId: string, kind: TaskKind): void {
+    for (const [sub, task] of [...subChip]) {
+      if (task !== taskId) continue;
+      subChip.delete(sub);
+      out.push({ type: kind, at, taskId, agentId: sub });
+    }
   }
 
   /** An agent shown busy with nothing running any more is idle; any other status is left alone. */
@@ -177,6 +190,7 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
           chip.delete(previous);
         }
       }
+      if (previous !== agentId) endSubChips(out, env.timestamp, taskId, 'requeue');
     }
     settled.delete(taskId);
     owner.set(taskId, agentId);
@@ -219,6 +233,7 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     const wasShown = dropHold(holder, taskId);
     settled.add(taskId);
     if (attempt !== undefined) endedAttempts.add(attempt);
+    endSubChips(out, env.timestamp, taskId, kind);
     if (wasShown) {
       out.push({ type: kind, at: env.timestamp, taskId, agentId: holder });
       if (kind === 'requeue') chip.delete(holder);
@@ -326,6 +341,40 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     }
   }
 
+  /** Heartbeat load (contract): the controller's +N count and its reported sub-agents, nested. Absent load changes nothing. */
+  function load(env: RelayEnvelope, out: FleetEvent[]): void {
+    if (!isRecord(env.payload.load)) return;
+    const controllerId = id(env.agentId);
+    const machineId = id(env.machineId);
+    if (controllerId === undefined || machineId === undefined) return diag('unmapped-event', 'HeartbeatReceived: load without machine and agent ids; nothing to apply', env);
+    const l = env.payload.load as { activeSubagents: number; subagents: { subagentId: string; runtime: string; taskId: string; state: string }[] };
+    const at = env.timestamp;
+    const subId = (raw: string): string => [machineId, controllerId, raw].map(encodeURIComponent).join('/');
+    const now = new Set(l.subagents.map((e) => subId(e.subagentId)));
+    for (const gone of subsOf.get(controllerId) ?? []) {
+      if (now.has(gone)) continue;
+      subChip.delete(gone);
+      out.push({ type: 'agent-remove', at, agentId: gone });
+    }
+    subsOf.set(controllerId, now);
+    out.push({ type: 'agent-upsert', at, machineId, agent: { id: controllerId, activeSubAgents: l.activeSubagents } });
+    for (const e of l.subagents) {
+      const agentId = subId(e.subagentId);
+      const word = e.state.toLowerCase();
+      const status: AgentStatus = AGENT_STATUSES.includes(word) ? (word as AgentStatus) : 'unknown'; // descriptive text: only an exact status word counts
+      out.push({ type: 'agent-upsert', at, machineId, parentId: controllerId, agent: { id: agentId, label: e.subagentId, runtimeLabel: e.runtime, status, statusLabel: e.state } });
+      // The chip shows a task the adapter knows is live and that no other chip already shows (leases are exclusive).
+      const holder = owner.get(e.taskId);
+      const hold = holder === undefined ? undefined : (holds.get(holder) ?? []).find((h) => h.taskId === e.taskId);
+      if (!hold) continue;
+      const shownElsewhere = [...chip].some(([, c]) => c.taskId === e.taskId) || [...subChip].some(([sub, t]) => t === e.taskId && sub !== agentId);
+      if (shownElsewhere) continue;
+      const had = subChip.has(agentId);
+      subChip.set(agentId, e.taskId);
+      out.push(had ? taskUpsert(at, agentId, hold, machineId, controllerId) : leaseEvent(at, agentId, hold));
+    }
+  }
+
   function map(env: RelayEnvelope): FleetEvent[] {
     const out: FleetEvent[] = [];
     if (id(env.agentId) !== undefined && id(env.machineId) !== undefined) machineOf.set(id(env.agentId) as string, id(env.machineId) as string);
@@ -353,6 +402,7 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
         out.push({ type: 'heartbeat', at, machineId, simulated: p.simulated as boolean });
         if (typeof p.exhausted === 'boolean') exhaustion(env, out, p.exhausted);
         renew(env, out);
+        load(env, out);
         break;
       case 'MachineDisconnected':
         out.push({ type: 'machine-upsert', at, machine: { id: machineId, status: 'offline' } });
