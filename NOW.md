@@ -17,6 +17,11 @@ state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 running:
    - DCK-031 (swarm-deck pilot)
 4. SwarmRelay proposal: additive `provider`, `model`, `harness` and `effort` fields (SPEC §15.2). Proposal only.
 
+## Upstream notes for SwarmRelay (not ours to change)
+
+- Commander `MessageAcknowledged` envelopes in the recordings carry `commander` machine/agent ids; the contract text says commander acks omit them. SwarmViz accepts both.
+- The event fixtures cap message summaries at 2048 bytes, while contract line 94 says byte limits apply to HTTP input only. Reconcile the text.
+
 ## Owner questions (defaults in force; see ADR 0005)
 
 1. Agents nested deeper than one level: grandchildren render as `+N` on their sub-agent and are listed in the card.
@@ -24,6 +29,13 @@ state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 running:
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-005 RENDER and SVZ-007 RELAY: REWORK from `reviewer-deep`.**
+  - SVZ-005: a no-op, fenced or duplicate event still played motion (P1, would animate a superseded attempt); motion-mode switches left walkers travelling; restyle skipped relayout; test gaps (busy-only loop, CSS); card mark not 2x. Card kept in this brief (reviewer concurred; splitting costs more than it saves); the 1.6x overrun past the brief's split rule is logged as a process deviation. The implementer also does the merge wiring (optional deps defaulting to the real SVZ-006 planner and token parser; the scene's duplicate running set is removed). Absent task renders unknown in the card, not "none".
+  - SVZ-007: exhausted and approval restores could bring back a status the stream had replaced and overrode operator control; same-agent stale attempts and reset were untested; the cursor advanced before mapping; a barrel and extra exports were out of scope.
+  - Approved expansion (reviewer-recommended): SVZ-007 applies heartbeat lease renewals (contract line 65) so chips never show an outdated expiry.
+- **2026-12-06: contract additions (delegated, flagged for the owner)** (da2b17e): `AgentData.roleLabel` (verbatim relay role, never parsed; the card shows it) and `UsageWindow.simulated` (usage provenance is separate from heartbeat provenance). Normalize passes both through; the round-trip spec covers them. Controller choice stays positional (ADR 0005), not role-based; rejected for v0.1 because relay roles are free text.
+- **2026-12-06: follow-up briefs SVZ-010 RELAY-LOAD** (heartbeat `load.subagents` → nested sub-agents and `activeSubAgents`; state text maps to a status only on an exact AgentStatus word) **and SVZ-011 MOTION-FENCE/STALE-CLOCK** (planner honours the `agentId` fence; overflow token slides on ack; trail retracts; one runtime timeout at the next stale deadline).
 
 - **2026-12-06: SVZ-006 MOTION merged.** Reviewer ACCEPT, no fixes; SPEC §12 boundaries match (message 2957.6 ms at default legs, ack 1120, heartbeat 600, lease 1100). Accepted calls: broadcast tokens fade at the road end (no slot for `*`); an ack replaces an in-flight walk of the same message (the walk's end state is the ack's start state); the trail is a history polyline. Diff 843 non-spec lines (1.2x). Open, for SVZ-005 or a follow-up: two messages from one controller within about 3 s give two walkers for one agent (truthful but odd); the trail does not retract on the return leg; on an ack the third pending token does not slide into slot 1.
 
