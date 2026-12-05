@@ -180,16 +180,14 @@ describe('layoutFleet: ring, fit, density, hub', () => {
 });
 
 const LIMITS_PLAIN: Record<string, string[]> = {
-  '375x812 n=4 S=15.8': ['hub-plinth~chip-m1', 'hub-plinth~m3', 'body-m1~hub', 'cluster-m1~hub'],
-  '375x812 n=5 S=16.0': ['chip-m2~m3', 'hub-plinth~chip-m1', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3'],
+  '375x812 n=5 S=16.0': ['chip-m2~m3', 'hub-plinth~chip-m1', 'cluster-m2~m3'],
   '375x812 n=6 S=15.6': ['chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m3~chip-m2', 'body-m5~chip-m0'],
-  '390x844 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1', 'body-m1~hub', 'cluster-m1~hub'],
+  '390x844 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1'],
   '390x844 n=6 S=16.3': ['chip-m0~m5', 'chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m5~chip-m0'],
-  '390x640 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1', 'body-m1~hub', 'cluster-m1~hub'],
+  '390x640 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1'],
   '390x640 n=6 S=16.3': ['chip-m0~m5', 'chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m5~chip-m0'],
 };
 const LIMITS_RICH: Record<string, string[]> = {
-  '375x812 n=4 S=15.8': ['hub-plinth~chip-m1', 'hub-plinth~m3', 'body-m1~hub', 'cluster-m1~hub'],
   '375x812 n=5 S=16.0': ['chip-m2~m3', 'hub-plinth~chip-m1', 'cluster-m0~m4', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3'],
   '375x812 n=6 S=15.6': ['chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m3~chip-m2', 'body-m5~chip-m0'],
   '390x844 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1', 'cluster-m0~m4', 'body-m1~hub', 'cluster-m1~hub'],
@@ -309,21 +307,25 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     return out;
   };
   /** Body boxes may overlap each other (SPEC §3 painter's order); a body must never cover a label or chip. */
-  const check = (l: FleetLayout, fs: FleetState, stale: ReadonlySet<string> = new Set(), withBodies = true): string[] => {
+  const check = (l: FleetLayout, fs: FleetState, stale: ReadonlySet<string> = new Set()): string[] => {
     const bs = boxes(l, fs, stale);
     // Vacuity guard: hub, every machine, and a chip box wherever a task is drawn.
     expect(bs.filter((b) => !b.id.startsWith('chip-')).length).toBe(l.machines.length + (l.hub ? 1 : 0));
     expect(bs.filter((b) => b.id.startsWith('chip-')).length).toBe(l.machines.filter((m) => m.chip).length);
+    return overlaps(bs);
+  };
+  /** Opt-in: `check` plus glyph bodies against other entities' labels and chips. */
+  const checkBodies = (l: FleetLayout, fs: FleetState, stale: ReadonlySet<string> = new Set()): string[] => {
+    const bs = boxes(l, fs, stale);
+    const hits = check(l, fs, stale);
     const bd = bodies(l);
     expect(bd.filter((b) => b.id.startsWith('body-')).length).toBe(l.machines.length);
     expect(bd.filter((b) => b.id.startsWith('cluster-')).length).toBe(l.machines.filter((m) => m.controller).length);
-    const hits = overlaps(bs);
     // A machine's own chip stands on its lid and is meant to overlap that body (SPEC §10), so same-machine pairs are skipped.
     const own = (id: string): string => id.replace(/^(body|cluster|chip)-/, '');
-    if (withBodies)
-      for (const b of bd)
-        for (const o of bs)
-          if (own(b.id) !== own(o.id) && overlaps([b, o]).length > 0) hits.push(`${b.id}~${o.id}`);
+    for (const b of bd)
+      for (const o of bs)
+        if (own(b.id) !== own(o.id) && overlaps([b, o]).length > 0) hits.push(`${b.id}~${o.id}`);
     return hits;
   };
   const overlaps = (bs: Box[]): string[] => {
@@ -343,20 +345,20 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     expect(overlaps([a, { id: 'c', x0: 11, y0: 0, x1: 20, y1: 10 }])).toEqual([]);
   });
   it('no label or chip overlaps another: SPEC desktop fixture at 1440', () => {
-    expect(check(layoutFleet(sampleFleet(), desktop), sampleFleet(), SAMPLE_STALE, false)).toEqual([]);
+    expect(check(layoutFleet(sampleFleet(), desktop), sampleFleet(), SAMPLE_STALE)).toEqual([]);
   });
   it('no label or chip overlaps another: SPEC phone fixture at 390', () => {
-    expect(check(layoutFleet(sampleFleet(), phone), sampleFleet(), SAMPLE_STALE)).toEqual([]);
+    expect(checkBodies(layoutFleet(sampleFleet(), phone), sampleFleet(), SAMPLE_STALE)).toEqual([]);
   });
   it('no label or chip overlaps another: ring fit at 1440 and 390 (3 machines)', () => {
-    expect(check(layoutFleet(ring(3), fit(1440, 900)), ring(3), new Set(), false)).toEqual([]);
-    expect(check(layoutFleet(ring(3), fit(390, 844)), ring(3))).toEqual([]);
+    expect(check(layoutFleet(ring(3), fit(1440, 900)), ring(3))).toEqual([]);
+    expect(checkBodies(layoutFleet(ring(3), fit(390, 844)), ring(3))).toEqual([]);
   });
   it('showcase 4-machine ring at 390 x 640: S about 16.5, no overlaps', () => {
     const l = layoutFleet(ring(4), fit(390, 640));
     expect(l.S).toBeGreaterThan(16);
     expect(l.S).toBeLessThan(17);
-    expect(check(l, ring(4))).toEqual([]);
+    expect(checkBodies(l, ring(4))).toEqual([]);
     expect(layoutFleet(ring(4), fit(1440, 900)).S).toBe(48);
   });
 
@@ -373,7 +375,7 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
       for (let n = 1; n <= 6; n++) {
         const fs = make(n);
         const l = layoutFleet(fs, fit(w, h));
-        out[`${w}x${h} n=${n} S=${l.S.toFixed(1)}`] = check(l, fs);
+        out[`${w}x${h} n=${n} S=${l.S.toFixed(1)}`] = checkBodies(l, fs);
       }
     return out;
   };
@@ -381,14 +383,60 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
   const rich = cases(richRing);
   /** Cases with a non-empty clash list: the SVZ-012 layout stands (no clash-free ring at SPEC scales with S in [S0, 1.03 S0]). */
   const limits = (c: Record<string, string[]>): Record<string, string[]> => Object.fromEntries(Object.entries(c).filter(([, v]) => v.length > 0));
-  it('SVZ-013: 1 to 3 machines at 375 and 390, and 4 machines at 390, are clear (plain and rich rings)', () => {
+  it('SVZ-013/014: 1 to 4 machines at 375 and 390 are clear (plain and rich rings)', () => {
     for (const c of [plain, rich]) {
-      const cleared = Object.entries(c).filter(([k]) => /n=[123] /.test(k) || (/^390x/.test(k) && /n=4 /.test(k)));
-      expect(cleared).toHaveLength(3 * 3 + 2);
+      const cleared = Object.entries(c).filter(([k]) => /n=[1234] /.test(k));
+      expect(cleared).toHaveLength(3 * 4);
       for (const [k, v] of cleared) expect({ k, v }).toEqual({ k, v: [] });
     }
   });
-  it('SVZ-013: known limits (4 machines at 375; 5 and 6 machines) keep the SVZ-012 layout; exact clash lists', () => {
+  /** SVZ-012 layout of the same stage: an empty `positions` map gates the clear-label rule off and leaves the SPEC ring. */
+  const s0 = (fs: FleetState, w: number, h: number): FleetLayout => layoutFleet(fs, { ...fit(w, h), positions: new Map() });
+  it('SVZ-014: S never drops below the SVZ-012 S, and the 4-machine 375 browser case is clear', () => {
+    for (const make of [ring, richRing])
+      for (const [w, h] of SIZES)
+        for (let n = 1; n <= 6; n++) {
+          const fs = make(n);
+          expect(layoutFleet(fs, fit(w, h)).S).toBeGreaterThanOrEqual(s0(fs, w, h).S);
+        }
+    expect(checkBodies(layoutFleet(ring(4), fit(375, 812)), ring(4))).toEqual([]);
+    expect(checkBodies(layoutFleet(richRing(4), fit(375, 812)), richRing(4))).toEqual([]);
+  });
+  it('SVZ-014: the hub label stays below on every cleared stage and on desktop', () => {
+    for (const [w, h] of SIZES) for (let n = 1; n <= 4; n++) expect(layoutFleet(ring(n), fit(w, h)).hub!.labelSide).toBe('below');
+    const d = layoutFleet(ring(5), fit(1440, 900));
+    expect(d.hub!.labelSide).toBe('below');
+    expect(d.hub!.nameAnchor).toEqual({ sx: d.hub!.anchor.sx, sy: d.hub!.anchor.sy + 19 });
+  });
+  it('SVZ-014: 5 machines keep the SVZ-012 ring and S; the hub label moves above and is itself clear', () => {
+    for (const [w, h] of SIZES) {
+        const fs = ring(5);
+        const l = layoutFleet(fs, fit(w, h));
+        const base = s0(fs, w, h);
+        expect(l.S).toBe(base.S);
+        expect(l.machines.map((m) => m.anchor)).toEqual(base.machines.map((m) => m.anchor));
+        expect(base.hub!.labelSide).toBe('below');
+        expect(l.hub!.labelSide).toBe('above');
+        // The block is the SPEC label shifted straight up: same x, above the hub beacon.
+        expect(l.hub!.nameAnchor.sx).toBe(base.hub!.nameAnchor.sx);
+        expect(l.hub!.nameAnchor.sy).toBeLessThan(base.hub!.nameAnchor.sy);
+        const labelHits = (x: FleetLayout) => checkBodies(x, fs).filter((h) => h.split('~').includes('hub'));
+        expect(labelHits(l)).toEqual([]);
+        expect(labelHits(base).length).toBeGreaterThan(0);
+    }
+  });
+  it('SVZ-014: rich 5 machines keep the SVZ-012 ring and S; the hub label cannot clear and stays below', () => {
+    for (const [w, h] of SIZES) {
+      const fs = richRing(5);
+      const l = layoutFleet(fs, fit(w, h));
+      const base = s0(fs, w, h);
+      expect(l.S).toBe(base.S);
+      expect(l.machines.map((m) => m.anchor)).toEqual(base.machines.map((m) => m.anchor));
+      expect(l.hub!.labelSide).toBe('below');
+      expect(l.hub!.nameAnchor).toEqual(base.hub!.nameAnchor);
+    }
+  });
+  it('SVZ-013/014: known limits (5 and 6 machines) keep the SVZ-012 ring; exact remaining clash lists', () => {
     expect(limits(plain)).toEqual(LIMITS_PLAIN);
     expect(limits(rich)).toEqual(LIMITS_RICH);
   });

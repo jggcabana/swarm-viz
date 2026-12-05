@@ -4,6 +4,9 @@ import { createViz } from '../../runtime/create-viz.js';
 import type { MotionTokens, VizHandle, VizOptions } from '../../runtime/types.js';
 import type { PlanMotion, Timeline } from '../motion/types.js';
 import type { FleetOptions } from '../types.js';
+import { agent, machine, state } from '../fixtures/sample.js';
+import { layoutFleet } from '../layout.js';
+import { drawLabels } from './draw.js';
 import { leaseText } from './card.js';
 import { createFleetScene } from './scene.js';
 
@@ -408,5 +411,35 @@ describe('Fleet scene: rework regressions', () => {
     g('agent:den-ctl')!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
     const wide = Number(host.querySelector('.svz-card-head .svz-card-glyph svg')!.getAttribute('width'));
     expect(wide).toBeGreaterThan(26);
+  });
+});
+
+describe('Fleet scene: hub label side (SVZ-014)', () => {
+  const ring = (n: number) =>
+    state(
+      Array.from({ length: n }, (_, i) => machine(`m${i}`, (['box', 'tower', 'mini', 'slab'] as const)[i % 4]!, [`c${i}`])),
+      Array.from({ length: n }, (_, i) => agent(`c${i}`, `m${i}`, 'busy', { task: { id: `t${i}`, ref: 'PAN-101', status: 'running' } })),
+    );
+  const labels = (n: number, w: number, h: number) => {
+    const fs = ring(n);
+    const layout = layoutFleet(fs, { width: w, height: h, staleIds: new Set() });
+    return { layout, list: drawLabels({ layout, state: fs, opts: { labels: true } as never, selected: null, hide: new Set(), fade: {} }, NOW) };
+  };
+
+  it('SPEC side: the hub label is drawn ungrouped at the front corner', () => {
+    const { layout, list } = labels(3, 390, 844);
+    expect(layout.hub!.labelSide).toBe('below');
+    expect(list.filter((i) => i.kind === 'group' && 'transform' in i)).toHaveLength(0);
+    const t = list.find((i) => i.kind === 'text' && i.text === 'commander');
+    expect(t).toMatchObject({ x: Math.round(layout.hub!.anchor.sx * 10) / 10, anchor: 'middle' });
+  });
+
+  it('moved side: the hub label is shifted by the layout anchor offset, text unchanged', () => {
+    const { layout, list } = labels(5, 390, 844);
+    const hub = layout.hub!;
+    expect(hub.labelSide).toBe('above');
+    const g = list.find((i) => i.kind === 'group' && i.transform) as Extract<(typeof list)[number], { kind: 'group' }>;
+    expect(g.transform).toEqual({ tx: hub.nameAnchor.sx - hub.anchor.sx, ty: hub.nameAnchor.sy - hub.anchor.sy - 19 });
+    expect(JSON.stringify(g.items)).toContain('"commander"');
   });
 });

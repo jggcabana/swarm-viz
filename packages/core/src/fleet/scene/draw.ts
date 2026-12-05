@@ -20,6 +20,7 @@ import {
 } from '../glyphs/index.js';
 import type { LabelState, MachineVisualState } from '../glyphs/index.js';
 import { project } from '../iso.js';
+import { NAME_BELOW } from '../layout.js';
 import type { AgentPlacement, FleetLayout, MachineLayout } from '../layout.js';
 import type { MotionSprite } from '../motion/types.js';
 import type { FleetOptions } from '../types.js';
@@ -232,7 +233,13 @@ export function drawLabels(d: DrawInput, now: number): DisplayList {
   const out: DisplayItem[] = [];
   for (const e of l.labelOrder) {
     if (e.kind === 'hub') {
-      if (l.hub) out.push(...hubLabel(projector(l), l.hub.roadCount));
+      if (l.hub) {
+        const items = hubLabel(projector(l), l.hub.roadCount);
+        // SVZ-014: the layout may move the block to a clear side; shift it by the anchor's offset from the SPEC position.
+        const tx = l.hub.nameAnchor.sx - l.hub.anchor.sx;
+        const ty = l.hub.nameAnchor.sy - l.hub.anchor.sy - NAME_BELOW;
+        out.push(...(tx === 0 && ty === 0 ? items : [{ kind: 'group' as const, transform: { tx, ty }, items }]));
+      }
       continue;
     }
     const ml = l.machines.find((m) => m.id === e.id) as MachineLayout;
