@@ -6,7 +6,7 @@ import {
   taskToState,
   usageToState,
   type OnDiagnostic,
-} from './normalize';
+} from './normalize.js';
 import {
   COMMANDER_ID,
   type AgentPatch,
@@ -17,7 +17,7 @@ import {
   type MachineState,
   type MessageState,
   type TaskStatus,
-} from './types';
+} from './types.js';
 
 type Maps = Pick<FleetState, 'machines' | 'agents' | 'messages'>;
 

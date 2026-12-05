@@ -9,7 +9,7 @@ import type {
   MessageState,
   TaskRef,
   UsageWindow,
-} from './types';
+} from './types.js';
 
 export type DiagnosticCode =
   | 'duplicate-id'

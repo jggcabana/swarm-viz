@@ -1,4 +1,4 @@
-import type { AgentState, EntityId, FleetState, MachineState, MessageState } from './types';
+import type { AgentState, EntityId, FleetState, MachineState, MessageState } from './types.js';
 
 /**
  * Stale = last seen longer ago than staleAfterMs. A machine never seen is unknown, not stale.
