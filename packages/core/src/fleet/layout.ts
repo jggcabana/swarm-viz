@@ -283,11 +283,13 @@ function withHubLabelSide(l: FleetLayout, side: HubLabelSide): FleetLayout {
       ? { sx: boxes[0]![2] + half, sy: hub.nameAnchor.sy }
       : side === 'left'
         ? { sx: boxes[0]![0] - half, sy: hub.nameAnchor.sy }
-        : { sx: hub.nameAnchor.sx, sy: Math.min(...boxes.map((b) => b[1])) - (w[3] - w[1]) + 8 };
+        : { sx: hub.nameAnchor.sx, sy: Math.min(...boxes.map((b) => b[1])) - (w[3] - w[1]) + LABEL_TOP_PAD };
   return { ...l, hub: { ...hub, labelSide: side, nameAnchor: name, stateAnchor: { sx: name.sx, sy: name.sy + STATE_BELOW } } };
 }
 // ---------------------------------------------------------------- label and body clearance
 
+/** Px the name block's box reaches above its name anchor (labelBox top pad); the above-side placement reuses it. */
+const LABEL_TOP_PAD = 8;
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 interface Owned {
   readonly owner: string;
@@ -305,7 +307,7 @@ const bounds = (pts: readonly ScreenPoint[]): Box => [
 /** Name block: mono 11 name at 6.6 px/char, mono 10 state line at 6 px/char + 12 px glyph, 4 px slack each side. */
 function labelBox(a: ScreenPoint, name: string, stateText: string | undefined): Box {
   const w = Math.max(name.length * 6.6, stateText === undefined ? 0 : stateText.length * 6 + 12) + 8;
-  return [a.sx - w / 2, a.sy - 8, a.sx + w / 2, a.sy + (stateText === undefined ? 0 : STATE_BELOW) + 5];
+  return [a.sx - w / 2, a.sy - LABEL_TOP_PAD, a.sx + w / 2, a.sy + (stateText === undefined ? 0 : STATE_BELOW) + 5];
 }
 
 /**

@@ -425,7 +425,6 @@ describe('Fleet scene: hub label side (SVZ-014)', () => {
     const layout = layoutFleet(fs, { width: w, height: h, staleIds: new Set() });
     return { layout, list: drawLabels({ layout, state: fs, opts: { labels: true } as never, selected: null, hide: new Set(), fade: {} }, NOW) };
   };
-  const hubText = (list: ReturnType<typeof labels>['list']) => JSON.stringify(list).indexOf('"commander"');
 
   it('SPEC side: the hub label is drawn ungrouped at the front corner', () => {
     const { layout, list } = labels(3, 390, 844);
@@ -442,6 +441,5 @@ describe('Fleet scene: hub label side (SVZ-014)', () => {
     const g = list.find((i) => i.kind === 'group' && i.transform) as Extract<(typeof list)[number], { kind: 'group' }>;
     expect(g.transform).toEqual({ tx: hub.nameAnchor.sx - hub.anchor.sx, ty: hub.nameAnchor.sy - hub.anchor.sy - 19 });
     expect(JSON.stringify(g.items)).toContain('"commander"');
-    expect(hubText(list)).toBeGreaterThan(-1);
   });
 });

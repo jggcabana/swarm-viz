@@ -195,6 +195,7 @@ const LIMITS_RICH: Record<string, string[]> = {
   '390x640 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1', 'cluster-m0~m4', 'body-m1~hub', 'cluster-m1~hub'],
   '390x640 n=6 S=16.3': ['chip-m0~m5', 'chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m5~chip-m0'],
 };
+
 describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () => {
   const ring = (n: number) =>
     state(
@@ -350,7 +351,7 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     expect(checkBodies(layoutFleet(sampleFleet(), phone), sampleFleet(), SAMPLE_STALE)).toEqual([]);
   });
   it('no label or chip overlaps another: ring fit at 1440 and 390 (3 machines)', () => {
-    expect(check(layoutFleet(ring(3), fit(1440, 900)), ring(3), new Set())).toEqual([]);
+    expect(check(layoutFleet(ring(3), fit(1440, 900)), ring(3))).toEqual([]);
     expect(checkBodies(layoutFleet(ring(3), fit(390, 844)), ring(3))).toEqual([]);
   });
   it('showcase 4-machine ring at 390 x 640: S about 16.5, no overlaps', () => {
@@ -408,9 +409,8 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     expect(d.hub!.nameAnchor).toEqual({ sx: d.hub!.anchor.sx, sy: d.hub!.anchor.sy + 19 });
   });
   it('SVZ-014: 5 machines keep the SVZ-012 ring and S; the hub label moves above and is itself clear', () => {
-    for (const make of [ring])
-      for (const [w, h] of SIZES) {
-        const fs = make(5);
+    for (const [w, h] of SIZES) {
+        const fs = ring(5);
         const l = layoutFleet(fs, fit(w, h));
         const base = s0(fs, w, h);
         expect(l.S).toBe(base.S);
@@ -423,8 +423,20 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
         const labelHits = (x: FleetLayout) => checkBodies(x, fs).filter((h) => h.split('~').includes('hub'));
         expect(labelHits(l)).toEqual([]);
         expect(labelHits(base).length).toBeGreaterThan(0);
-      }
-  });  it('SVZ-013/014: known limits (5 and 6 machines) keep the SVZ-012 ring; exact remaining clash lists', () => {
+    }
+  });
+  it('SVZ-014: rich 5 machines keep the SVZ-012 ring and S; the hub label cannot clear and stays below', () => {
+    for (const [w, h] of SIZES) {
+      const fs = richRing(5);
+      const l = layoutFleet(fs, fit(w, h));
+      const base = s0(fs, w, h);
+      expect(l.S).toBe(base.S);
+      expect(l.machines.map((m) => m.anchor)).toEqual(base.machines.map((m) => m.anchor));
+      expect(l.hub!.labelSide).toBe('below');
+      expect(l.hub!.nameAnchor).toEqual(base.hub!.nameAnchor);
+    }
+  });
+  it('SVZ-013/014: known limits (5 and 6 machines) keep the SVZ-012 ring; exact remaining clash lists', () => {
     expect(limits(plain)).toEqual(LIMITS_PLAIN);
     expect(limits(rich)).toEqual(LIMITS_RICH);
   });
