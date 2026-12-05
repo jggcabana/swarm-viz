@@ -1,0 +1,29 @@
+{
+  "name": "swarm-viz",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "packageManager": "npm@11.20.0",
+  "workspaces": [
+    "packages/core",
+    "packages/relay",
+    "packages/elements",
+    "packages/react",
+    "apps/*"
+  ],
+  "scripts": {
+    "build": "npm run build --workspaces --if-present",
+    "typecheck": "npm run typecheck --workspaces --if-present",
+    "test": "vitest run --passWithNoTests",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "jsdom": "31.0.1",
+    "typescript": "~6.0.2",
+    "vitest": "5.1.2"
+  },
+  "engines": {
+    "node": ">=26.0.0 <27.0.0"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,105 @@
+/* SwarmViz design tokens. Source of truth for every --svz-* value.
+ * Generated from the design canvas (geometry/lib.py). Contrast ratios are vs --svz-ground.
+ * Scope: put .svz plus .svz-dark or .svz-light (or data-svz-theme) on the host element. */
+
+.svz, [data-svz] {
+  --svz-font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --svz-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* durations */
+  --svz-dur-xfade: 160ms; /* reduced-motion crossfade; the only motion it keeps */
+  --svz-dur-check: 160ms; /* ack check draws in */
+  --svz-dur-hold: 400ms; /* ack check holds before fading */
+  --svz-dur-fade: 320ms; /* token / chip fades out */
+  --svz-dur-hop: 200ms; /* agent steps off or back onto its box */
+  --svz-dur-leg: 640ms; /* one road leg at default length */
+  --svz-crawl-speed: 440px/s; /* legs scale with road length … */
+  --svz-dur-leg-min: 400ms; /* … clamped to this floor */
+  --svz-dur-leg-max: 900ms; /* … and this ceiling */
+  --svz-return-ratio: 0.67; /* walking home is faster than delivering */
+  --svz-dur-pause: 120ms; /* pass-through at the hub */
+  --svz-dur-drop: 180ms; /* token lands at the target agent’s feet */
+  --svz-dur-blip: 600ms; /* heartbeat ring, played once */
+  --svz-dur-chip: 700ms; /* task chip travels hub to agent */
+  --svz-dur-settle: 240ms; /* chip or token comes to rest */
+  --svz-dur-crack: 160ms; /* failed chip cracks */
+  --svz-dur-busy: 2400ms; /* busy loop period (the only loop) */
+  --svz-dur-drift: 90s; /* optional ambient drift of the ground grid */
+
+  /* easing */
+  --svz-ease-travel: cubic-bezier(.45,0,.25,1); /* road legs, chip travel */
+  --svz-ease-settle: cubic-bezier(.22,.8,.3,1); /* drops, arrivals, check */
+  --svz-ease-fade: cubic-bezier(.4,0,1,1); /* exits and fades */
+  --svz-ease-breathe: cubic-bezier(.37,0,.63,1); /* busy loop (sine in-out) */
+
+  /* sizes (px at 1x stage scale) */
+  --svz-unit: 44px; /* iso unit: 44 across, 22 deep, 44 tall at 1x */
+  --svz-agent: 16px; /* controller body width */
+  --svz-subagent-scale: 0.62; /* sub-agent size relative to its parent */
+  --svz-mark: 11px; /* mark slot (ascii grows to 3ch) */
+  --svz-badge: 11px; /* state badge diameter */
+  --svz-token: 7px; /* message token */
+  --svz-chip-h: 15px; /* task chip height */
+  --svz-rule: 1px; /* every structural line */
+  --svz-radius: 2px; /* cards, chips, tags */
+  --svz-text-label: 11px; /* mono label */
+  --svz-text-meta: 10px; /* mono meta line */
+  --svz-pending-cap: 2; /* pending tokens at an agent’s feet before +N */
+  --svz-subagent-cap: 3; /* sub-agents drawn before +N */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svz, [data-svz] { --svz-dur-busy: 0ms; --svz-dur-drift: 0ms; } /* events use --svz-dur-xfade only */
+}
+
+.svz-dark, [data-svz-theme="dark"] {
+  /* structure */
+  --svz-ground: #0E1216;
+  --svz-ground-2: #151A20;
+  --svz-ink: #DCE2E9; /* 14.4:1 */
+  --svz-ink-2: #8E99A5; /* 6.5:1 */
+  --svz-edge: #232B33;
+  --svz-edge-2: #38434E;
+  --svz-face-top: #1B2129;
+  --svz-face-left: #161B21;
+  --svz-face-right: #11161B;
+  --svz-road: #141A20; /* unused since roads became dashed lines; slated for removal */
+  /* state */
+  --svz-state-running: #6BA8EE; /* 7.6:1 */
+  --svz-state-success: #5BC49B; /* 8.8:1 */
+  --svz-state-warning: #E3B55B; /* 9.9:1 */
+  --svz-state-attention: #F28A3A; /* 7.6:1 */
+  --svz-state-error: #F45D5D; /* 5.9:1 */
+  --svz-state-unknown: #8B95A0; /* 6.2:1 */
+  /* message kind */
+  --svz-msg-work: #A99CF3; /* 7.8:1 */
+  --svz-msg-question: #E79CC6; /* 8.9:1 */
+  --svz-msg-status: #76C2D3; /* 9.3:1 */
+  color-scheme: dark;
+}
+
+.svz-light, [data-svz-theme="light"] {
+  /* structure */
+  --svz-ground: #F4F5F2;
+  --svz-ground-2: #FBFBF9;
+  --svz-ink: #161A1F; /* 16.0:1 */
+  --svz-ink-2: #59626D; /* 5.7:1 */
+  --svz-edge: #DCDFE0;
+  --svz-edge-2: #B3B9C0;
+  --svz-face-top: #FDFDFB;
+  --svz-face-left: #ECEEEA;
+  --svz-face-right: #E0E3E0;
+  --svz-road: #EAECE8; /* unused since roads became dashed lines; slated for removal */
+  /* state */
+  --svz-state-running: #2B67B0; /* 5.2:1 */
+  --svz-state-success: #17785A; /* 5.0:1 */
+  --svz-state-warning: #946000; /* 4.9:1 */
+  --svz-state-attention: #B34D00; /* 4.8:1 */
+  --svz-state-error: #C62828; /* 5.1:1 */
+  --svz-state-unknown: #646D78; /* 4.8:1 */
+  /* message kind */
+  --svz-msg-work: #6447C4; /* 5.9:1 */
+  --svz-msg-question: #A8336F; /* 5.7:1 */
+  --svz-msg-status: #1F6F82; /* 5.3:1 */
+  color-scheme: light;
+}

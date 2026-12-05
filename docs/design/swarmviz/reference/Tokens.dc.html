@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Design tokens · --svz-*</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+
+body { margin: 0 }
+.svz { --svz-font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --svz-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --svz-dur-xfade: 160ms; --svz-dur-check: 160ms; --svz-dur-hold: 400ms; --svz-dur-fade: 320ms; --svz-dur-hop: 200ms; --svz-dur-leg: 640ms; --svz-crawl-speed: 440px/s; --svz-dur-leg-min: 400ms; --svz-dur-leg-max: 900ms; --svz-return-ratio: 0.67; --svz-dur-pause: 120ms; --svz-dur-drop: 180ms; --svz-dur-blip: 600ms; --svz-dur-chip: 700ms; --svz-dur-settle: 240ms; --svz-dur-crack: 160ms; --svz-dur-busy: 2400ms; --svz-dur-drift: 90s; --svz-ease-travel: cubic-bezier(.45,0,.25,1); --svz-ease-settle: cubic-bezier(.22,.8,.3,1); --svz-ease-fade: cubic-bezier(.4,0,1,1); --svz-ease-breathe: cubic-bezier(.37,0,.63,1); --svz-unit: 44px; --svz-agent: 16px; --svz-subagent-scale: 0.62; --svz-mark: 11px; --svz-badge: 11px; --svz-token: 7px; --svz-chip-h: 15px; --svz-rule: 1px; --svz-radius: 2px; --svz-text-label: 11px; --svz-text-meta: 10px; --svz-pending-cap: 2; --svz-subagent-cap: 3; font-family: var(--svz-font-sans); background: var(--svz-ground); color: var(--svz-ink); -webkit-font-smoothing: antialiased; }
+.svz-dark { --svz-ground: #0E1216; --svz-ground-2: #151A20; --svz-ink: #DCE2E9; --svz-ink-2: #8E99A5; --svz-edge: #232B33; --svz-edge-2: #38434E; --svz-face-top: #1B2129; --svz-face-left: #161B21; --svz-face-right: #11161B; --svz-road: #141A20; --svz-state-running: #6BA8EE; --svz-state-success: #5BC49B; --svz-state-warning: #E3B55B; --svz-state-attention: #F28A3A; --svz-state-error: #F45D5D; --svz-state-unknown: #8B95A0; --svz-msg-work: #A99CF3; --svz-msg-question: #E79CC6; --svz-msg-status: #76C2D3; color-scheme: dark; }
+.svz-light { --svz-ground: #F4F5F2; --svz-ground-2: #FBFBF9; --svz-ink: #161A1F; --svz-ink-2: #59626D; --svz-edge: #DCDFE0; --svz-edge-2: #B3B9C0; --svz-face-top: #FDFDFB; --svz-face-left: #ECEEEA; --svz-face-right: #E0E3E0; --svz-road: #EAECE8; --svz-state-running: #2B67B0; --svz-state-success: #17785A; --svz-state-warning: #946000; --svz-state-attention: #B34D00; --svz-state-error: #C62828; --svz-state-unknown: #646D78; --svz-msg-work: #6447C4; --svz-msg-question: #A8336F; --svz-msg-status: #1F6F82; color-scheme: light; }
+.svz-dark, .svz-light { background: var(--svz-ground); color: var(--svz-ink); }
+.svz *, .svz *::before, .svz *::after { box-sizing: border-box; }
+.svz .mono { font-family: var(--svz-font-mono); }
+.svz svg text { font-family: var(--svz-font-mono); }
+.svz a { color: var(--svz-ink-2); } .svz a:hover { color: var(--svz-ink); }
+
+/* ground */
+.v-dots { fill: none; stroke: var(--svz-edge-2); stroke-width: 1.6; stroke-linecap: round; opacity: .7; }
+.v-road { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.2; stroke-dasharray: 6 5; opacity: .5; }
+.v-road.r-quiet { stroke-dasharray: 1.2 5.5; stroke-linecap: round; opacity: .42; }
+.v-trail { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 0.1 6; }
+
+/* machine */
+.v-ft { fill: var(--svz-face-top); stroke: var(--svz-edge-2); stroke-width: 1; stroke-linejoin: round; }
+.v-fl { fill: var(--svz-face-left); stroke: var(--svz-edge-2); stroke-width: 1; stroke-linejoin: round; }
+.v-fr { fill: var(--svz-face-right); stroke: var(--svz-edge-2); stroke-width: 1; stroke-linejoin: round; }
+.v-lid { fill: none; stroke: var(--svz-edge-2); stroke-width: 1; opacity: .55; }
+.v-vent { fill: none; stroke: var(--svz-edge-2); stroke-width: 1; }
+.m-online { --mc: var(--svz-state-success); }
+.m-stale { --mc: var(--svz-state-warning); }
+.m-offline { --mc: var(--svz-state-error); }
+.m-unknown { --mc: var(--svz-state-unknown); }
+.m-hub { --mc: var(--svz-ink-2); }
+.m-stale .v-ft { fill: url(#svz-hatch); }
+.m-offline .v-ft, .m-offline .v-fl, .m-offline .v-fr { fill: var(--svz-ground); stroke: var(--svz-ink-2); stroke-opacity: .55; }
+.m-offline .v-lid, .m-offline .v-vent { opacity: .25; }
+.m-unknown .v-ft, .m-unknown .v-fl, .m-unknown .v-fr { fill: none; stroke: var(--svz-state-unknown); stroke-dasharray: 3 3; }
+.m-unknown .v-lid, .m-unknown .v-vent { display: none; }
+.m-sim .v-fl, .m-sim .v-fr { fill: url(#svz-dots); }
+.v-ledf { fill: var(--mc); }
+.v-leds { fill: none; stroke: var(--mc); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.v-ledd { fill: none; stroke: var(--mc); stroke-width: 1.3; stroke-dasharray: 2 1.6; }
+.v-ledt { font-size: 7px; font-weight: 600; fill: var(--mc); text-anchor: middle; }
+.v-mast { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.v-mast-b { opacity: .38; }
+.v-mast-leg { stroke-width: 1.4; }
+.v-dish { fill: var(--svz-face-top); stroke: var(--svz-ink-2); stroke-width: 1.1; }
+.v-dish-in { fill: var(--svz-face-right); stroke: var(--svz-edge-2); stroke-width: 1; }
+.v-beacon { fill: var(--svz-ink); }
+.v-beacon-ring { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; }
+.v-blip { fill: none; stroke: var(--svz-state-success); stroke-width: 1.2; }
+.v-name { font-size: 11px; font-weight: 500; fill: var(--svz-ink); text-anchor: middle; }
+.v-name-s { font-size: 10px; font-weight: 500; fill: var(--svz-ink); }
+.v-meta { font-size: 10px; fill: var(--svz-ink-2); }
+.v-meta-s { font-size: 10px; fill: var(--mc); }
+.v-simtag rect { fill: var(--svz-ground); stroke: var(--svz-ink-2); stroke-width: 1; stroke-dasharray: 2 2; }
+.v-simtag text { font-size: 7.5px; letter-spacing: .12em; fill: var(--svz-ink-2); font-weight: 500; }
+
+/* tokens, chips, badges */
+.v-tk { stroke: var(--svz-ground); stroke-width: 1.2; stroke-linejoin: round; }
+.k-work { fill: var(--svz-msg-work); }
+.k-question { fill: var(--svz-msg-question); }
+.k-status { fill: var(--svz-msg-status); }
+.v-tkl { font-size: 5.5px; font-weight: 600; fill: var(--svz-ground); text-anchor: middle; }
+.v-ack { fill: var(--svz-ground-2); stroke: var(--svz-state-success); stroke-width: 1.1; }
+.v-ackg { fill: none; stroke: var(--svz-state-success); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.v-plus rect { fill: var(--svz-ground-2); stroke: var(--svz-ink-2); stroke-width: 1; }
+.v-plus text { font-size: 9px; font-weight: 500; fill: var(--svz-ink); text-anchor: middle; }
+.v-plus.unk rect { stroke-dasharray: 2 1.5; stroke: var(--svz-state-unknown); }
+.v-plus.unk text { fill: var(--svz-state-unknown); }
+.c-lease { --cc: var(--svz-state-running); }
+.c-done { --cc: var(--svz-state-success); }
+.c-fail { --cc: var(--svz-state-error); }
+.v-chip { fill: var(--svz-ground-2); stroke: var(--cc); stroke-width: 1; }
+.c-done .v-chip { fill: color-mix(in oklab, var(--svz-state-success) 18%, var(--svz-ground-2)); }
+.c-fail .v-chip { fill: color-mix(in oklab, var(--svz-state-error) 12%, var(--svz-ground-2)); }
+.v-chipt { font-size: 9.5px; font-weight: 500; fill: var(--svz-ink); }
+.v-chipg { fill: none; stroke: var(--cc); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.v-chipf { fill: var(--cc); }
+.v-crack { fill: none; stroke: var(--cc); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; }
+.v-lead { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; stroke-dasharray: 1 2.5; opacity: .8; }
+
+/* agent */
+.s-idle { --sc: var(--svz-ink-2); }
+.s-busy { --sc: var(--svz-state-running); }
+.s-approval, .s-blocked, .s-stalled { --sc: var(--svz-state-attention); }
+.s-exhausted { --sc: var(--svz-state-warning); }
+.s-failed { --sc: var(--svz-state-error); }
+.s-paused { --sc: var(--svz-ink-2); }
+.s-offline { --sc: var(--svz-ink-2); }
+.s-unknown { --sc: var(--svz-state-unknown); }
+.v-shadow { fill: var(--svz-ink); opacity: .12; }
+.v-ring { fill: none; stroke: var(--sc); stroke-width: 1; stroke-dasharray: 3 2.5; }
+.v-sel { fill: none; stroke: var(--svz-ink); stroke-width: 1.2; }
+.v-body { fill: var(--svz-ground-2); stroke: var(--sc); stroke-width: 1.35; }
+.v-leg { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.v-eye { fill: var(--svz-ink); }
+.v-eyel { fill: none; stroke: var(--svz-ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.v-badge { fill: var(--svz-ground-2); stroke: var(--sc); stroke-width: 1.15; }
+.v-gf { fill: var(--sc); }
+.v-gs { fill: none; stroke: var(--sc); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.v-gw { stroke-width: 1.9; }
+.v-gt { font-size: 8px; font-weight: 600; fill: var(--sc); text-anchor: middle; }
+.v-mk { fill: var(--svz-ground-2); stroke: var(--svz-ink-2); stroke-width: 1; }
+.v-mk.unk { fill: none; stroke: var(--svz-state-unknown); stroke-dasharray: 2 1.5; }
+.v-mkf { fill: var(--svz-ink); }
+.v-mks { fill: none; stroke: var(--svz-ink); stroke-width: 1.15; stroke-linejoin: round; stroke-linecap: round; }
+.v-mkt { font-size: 6.6px; font-weight: 600; fill: var(--svz-ink); text-anchor: middle; }
+.v-mkm { font-family: var(--svz-font-sans) !important; font-size: 8.5px; font-weight: 600; fill: var(--svz-ink); text-anchor: middle; }
+.v-mkq { font-size: 7.5px; font-weight: 600; fill: var(--svz-state-unknown); text-anchor: middle; }
+.v-clock { fill: var(--svz-ground-2); stroke: var(--svz-ink-2); stroke-width: 1.1; }
+.v-clockh { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.1; stroke-linecap: round; }
+/* failed stands out: red-tinted body, solid red badge, ground-colored cross */
+.s-failed .v-body { fill: color-mix(in oklab, var(--svz-state-error) 16%, var(--svz-ground-2)); stroke-width: 1.6; }
+.s-failed .v-badge { fill: var(--svz-state-error); }
+.s-failed .v-gs { stroke: var(--svz-ground); stroke-width: 1.6; }
+.s-unknown .v-body { fill: none; stroke-dasharray: 2.6 2; }
+.s-unknown .v-badge { stroke-dasharray: 2 1.5; }
+.s-offline .v-body { fill: var(--svz-ground); }
+.s-offline .v-leg { opacity: .6; }
+.a-stale .v-body { fill: url(#svz-hatch-a); stroke-dasharray: 4 2; }
+.a-sub .v-body, .a-sub .v-leg { stroke-width: 1.9; }
+.a-sub .v-badge { stroke-width: 1.6; }
+.a-sub .v-gs { stroke-width: 1.8; }
+.a-sub .v-shadow { opacity: .1; }
+
+/* sheets */
+.c-dot { fill: var(--svz-ink-2); }
+.c-line { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; opacity: .7; }
+.c-t { font-size: 11px; font-weight: 500; fill: var(--svz-ink); }
+.c-s { font-size: 10px; fill: var(--svz-ink-2); }
+.c-end { text-anchor: end; }
+.c-mid { text-anchor: middle; }
+.v-groundline { fill: none; stroke: var(--svz-edge); stroke-width: 1; }
+
+/* enlarged specimens keep thin rules */
+.nss * { vector-effect: non-scaling-stroke; }
+.nss .v-body, .nss .v-leg, .nss .v-badge, .nss .v-gs, .nss .v-mk, .nss .v-mks, .nss .v-sel, .nss .v-eyel, .nss .v-crack, .nss .v-ring, .nss .v-clock, .nss .v-clockh { stroke-width: 1.8px; }
+.nss .v-gw { stroke-width: 3px; }
+.nss .v-tk { stroke-width: 1.5px; }
+
+/* mark-set switching (docs preview) */
+.ms-logo .mk-ascii, .ms-logo .mk-mono, .ms-ascii .mk-logo, .ms-ascii .mk-mono, .ms-mono .mk-logo, .ms-mono .mk-ascii { display: none; }
+
+/* motion */
+@keyframes svz-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-1.4px) } }
+.svz-motion .v-bob { animation: svz-bob var(--svz-dur-busy) var(--svz-ease-breathe) infinite; }
+.svz-reduced .v-bob { animation: none; }
+@media (prefers-reduced-motion: reduce) { .svz .v-bob { animation: none; } }
+
+/* html furniture */
+.svz .tag { font-family: var(--svz-font-mono); font-size: 10px; letter-spacing: .08em; color: var(--svz-ink-2); border: 1px solid var(--svz-edge-2); border-radius: 2px; padding: 2px 6px; }
+.svz .card { background: var(--svz-ground-2); border: 1px solid var(--svz-edge-2); border-radius: 2px; }
+.svz .kv { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px; row-gap: 7px; font-family: var(--svz-font-mono); font-size: 11px; }
+.svz .kv .k { color: var(--svz-ink-2); }
+.svz .kv .v { color: var(--svz-ink); }
+.svz .eyebrow { font-family: var(--svz-font-mono); font-size: 11px; letter-spacing: .12em; color: var(--svz-ink-2); text-transform: uppercase; }
+.svz .rule { border-top: 1px solid var(--svz-edge); }
+.svz .cap { font-family: var(--svz-font-mono); font-size: 11px; color: var(--svz-ink-2); line-height: 1.5; }
+.svz .lbl { font-family: var(--svz-font-mono); font-size: 12px; color: var(--svz-ink); font-weight: 500; }
+.svz .panel { border: 1px solid var(--svz-edge); border-radius: 2px; }
+.svz .unk { display: inline-flex; align-items: center; gap: 6px; color: var(--svz-state-unknown); }
+.svz .unk b { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1px dashed var(--svz-state-unknown); border-radius: 2px; font-weight: 600; font-size: 10px; }
+.svz .st-running { color: var(--svz-state-running); } .svz .st-success { color: var(--svz-state-success); }
+.svz .st-warning { color: var(--svz-state-warning); } .svz .st-attention { color: var(--svz-state-attention); } .svz .st-error { color: var(--svz-state-error); }
+.svz .st-unknown { color: var(--svz-state-unknown); }
+
+.tk-code { margin: 0; padding: 16px 18px; font: 12px/1.65 var(--svz-font-mono); color: var(--svz-ink); background: var(--svz-ground-2); border: 1px solid var(--svz-edge); border-radius: 2px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.tk-code .c { color: var(--svz-ink-2); }
+
+</style>
+</helmet>
+<div class="svz {{themeClass}} svz-motion" style="position: relative; width: 1440px; height: 1480px; padding: 48px 56px; display: flex; flex-direction: column; gap: 24px; overflow: hidden">
+<svg width="0" height="0" style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true"><defs>
+<pattern id="svz-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(-27)"><rect class="v-ft" x="-1" y="-1" width="7" height="7" style="stroke: none"></rect><path d="M0 0 V5" style="stroke: var(--svz-state-warning); stroke-width: 1; opacity: .55"></path></pattern>
+<pattern id="svz-hatch-a" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(45)"><rect x="-1" y="-1" width="5" height="5" style="fill: var(--svz-ground-2)"></rect><path d="M0 0 V3" style="stroke: var(--svz-ink-2); stroke-width: .9; opacity: .7"></path></pattern>
+<pattern id="svz-dots" patternUnits="userSpaceOnUse" width="4" height="4"><rect x="0" y="0" width="4" height="4" style="fill: var(--svz-face-left)"></rect><circle cx="2" cy="2" r=".7" style="fill: var(--svz-ink-2); opacity: .6"></circle></pattern>
+</defs></svg>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 760px">
+<span class="eyebrow">Tokens</span>
+<h1 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em">--svz-* custom properties</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--svz-ink-2); text-wrap: pretty">One file, two themes. Structure is neutral; color is spent only on state and on message kind. Every state color and message color clears 4.5:1 against the ground in both themes, so the same token can draw a mark or label it.</p>
+</div>
+<div class="mono" style="font-size: 12px; line-height: 1.6; color: var(--svz-ink-2); border: 1px solid var(--svz-edge); border-radius: 2px; padding: 10px 14px; white-space: pre">&lt;div class="svz svz-dark"&gt; … &lt;/div&gt;
+&lt;div data-svz data-svz-theme="light"&gt; … &lt;/div&gt;</div>
+</div>
+<div style="display: flex; gap: 24px">
+<section class="svz-dark panel" style="padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 18px; flex: 1; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: baseline"><span class="eyebrow">dark theme</span><span class="cap">ratios vs --svz-ground</span></div><div style="display: flex; flex-direction: column; gap: 8px"><span class="eyebrow" style="font-size: 10px">Structure</span><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px"><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #0E1216; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-ground</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#0E1216 · reference</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #151A20; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-ground-2</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#151A20 · cards, bodies, tiles</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #DCE2E9; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-ink</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#DCE2E9 · 14.4:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #8E99A5; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-ink-2</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#8E99A5 · 6.5:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #232B33; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-edge</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#232B33 · thin rules</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #38434E; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-edge-2</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#38434E · box edges, borders</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #1B2129; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-face-top</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#1B2129 · machine top</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #161B21; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-face-left</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#161B21 · machine left face</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #11161B; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-face-right</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#11161B · machine right face</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #141A20; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-road</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#141A20 · road surface</span></div></div></div></div><div style="display: flex; flex-direction: column; gap: 8px"><span class="eyebrow" style="font-size: 10px">State</span><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px"><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #6BA8EE; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-running</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#6BA8EE · 7.6:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #5BC49B; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-success</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#5BC49B · 8.8:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #E3B55B; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-warning</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#E3B55B · 9.9:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #F28A3A; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-attention</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#F28A3A · 7.6:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #F45D5D; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-error</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#F45D5D · 5.9:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #8B95A0; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-unknown</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#8B95A0 · 6.2:1 · AA text</span></div></div></div></div><div style="display: flex; flex-direction: column; gap: 8px"><span class="eyebrow" style="font-size: 10px">Message kind</span><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px"><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #A99CF3; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-msg-work</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#A99CF3 · 7.8:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #E79CC6; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-msg-question</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#E79CC6 · 8.9:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #76C2D3; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-msg-status</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#76C2D3 · 9.3:1 · AA text</span></div></div></div></div></section>
+<section class="svz-light panel" style="padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 18px; flex: 1; min-width: 0"><div style="display: flex; justify-content: space-between; align-items: baseline"><span class="eyebrow">light theme</span><span class="cap">ratios vs --svz-ground</span></div><div style="display: flex; flex-direction: column; gap: 8px"><span class="eyebrow" style="font-size: 10px">Structure</span><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px"><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #F4F5F2; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-ground</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#F4F5F2 · reference</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #FBFBF9; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-ground-2</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#FBFBF9 · cards, bodies, tiles</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #161A1F; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-ink</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#161A1F · 16.0:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #59626D; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-ink-2</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#59626D · 5.7:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #DCDFE0; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-edge</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#DCDFE0 · thin rules</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #B3B9C0; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-edge-2</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#B3B9C0 · box edges, borders</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #FDFDFB; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-face-top</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#FDFDFB · machine top</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #ECEEEA; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-face-left</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#ECEEEA · machine left face</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #E0E3E0; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-face-right</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#E0E3E0 · machine right face</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #EAECE8; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-road</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#EAECE8 · road surface</span></div></div></div></div><div style="display: flex; flex-direction: column; gap: 8px"><span class="eyebrow" style="font-size: 10px">State</span><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px"><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #2B67B0; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-running</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#2B67B0 · 5.2:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #17785A; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-success</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#17785A · 5.0:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #946000; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-warning</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#946000 · 4.9:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #B34D00; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-attention</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#B34D00 · 4.8:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #C62828; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-error</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#C62828 · 5.1:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #646D78; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-state-unknown</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#646D78 · 4.8:1 · AA text</span></div></div></div></div><div style="display: flex; flex-direction: column; gap: 8px"><span class="eyebrow" style="font-size: 10px">Message kind</span><div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 16px"><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #6447C4; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-msg-work</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#6447C4 · 5.9:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #A8336F; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-msg-question</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#A8336F · 5.7:1 · AA text</span></div></div><div style="display: flex; align-items: center; gap: 10px; min-width: 0; height: 30px"><span style="width: 24px; height: 24px; flex: none; background: #1F6F82; border: 1px solid var(--svz-edge-2); border-radius: 2px"></span><div style="display: flex; flex-direction: column; min-width: 0"><span class="mono" style="font-size: 12px; color: var(--svz-ink)">--svz-msg-status</span><span class="mono" style="font-size: 10.5px; color: var(--svz-ink-2)">#1F6F82 · 5.3:1 · AA text</span></div></div></div></div></section>
+</div>
+<section class="panel" style="padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; "><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px"><span class="eyebrow">tokens.css</span><span class="cap">copy as is; override any token per container</span></div><div style="display: grid; grid-template-columns: 1.5fr 1fr 1fr; gap: 16px; align-items: start"><pre class="tk-code"><code><span class="c">/* tokens.css · SwarmViz */</span>
+.svz, [data-svz] {
+  --svz-font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --svz-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  <span class="c">/* durations */</span>
+  --svz-dur-xfade: 160ms; <span class="c">/* reduced-motion crossfade; the only motion it keeps */</span>
+  --svz-dur-check: 160ms; <span class="c">/* ack check draws in */</span>
+  --svz-dur-hold: 400ms; <span class="c">/* ack check holds before fading */</span>
+  --svz-dur-fade: 320ms; <span class="c">/* token / chip fades out */</span>
+  --svz-dur-hop: 200ms; <span class="c">/* agent steps off or back onto its box */</span>
+  --svz-dur-leg: 640ms; <span class="c">/* one road leg at default length */</span>
+  --svz-crawl-speed: 440px/s; <span class="c">/* legs scale with road length … */</span>
+  --svz-dur-leg-min: 400ms; <span class="c">/* … clamped to this floor */</span>
+  --svz-dur-leg-max: 900ms; <span class="c">/* … and this ceiling */</span>
+  --svz-return-ratio: 0.67; <span class="c">/* walking home is faster than delivering */</span>
+  --svz-dur-pause: 120ms; <span class="c">/* pass-through at the hub */</span>
+  --svz-dur-drop: 180ms; <span class="c">/* token lands at the target agent’s feet */</span>
+  --svz-dur-blip: 600ms; <span class="c">/* heartbeat ring, played once */</span>
+  --svz-dur-chip: 700ms; <span class="c">/* task chip travels hub to agent */</span>
+  --svz-dur-settle: 240ms; <span class="c">/* chip or token comes to rest */</span>
+  --svz-dur-crack: 160ms; <span class="c">/* failed chip cracks */</span>
+  --svz-dur-busy: 2400ms; <span class="c">/* busy loop period (the only loop) */</span>
+  --svz-dur-drift: 90s; <span class="c">/* optional ambient drift of the ground grid */</span>
+
+  <span class="c">/* easing */</span>
+  --svz-ease-travel: cubic-bezier(.45,0,.25,1); <span class="c">/* road legs, chip travel */</span>
+  --svz-ease-settle: cubic-bezier(.22,.8,.3,1); <span class="c">/* drops, arrivals, check */</span>
+  --svz-ease-fade: cubic-bezier(.4,0,1,1); <span class="c">/* exits and fades */</span>
+  --svz-ease-breathe: cubic-bezier(.37,0,.63,1); <span class="c">/* busy loop (sine in-out) */</span>
+
+  <span class="c">/* sizes */</span>
+  --svz-unit: 44px; <span class="c">/* iso unit: 44 across, 22 deep, 44 tall at 1x */</span>
+  --svz-agent: 16px; <span class="c">/* controller body width */</span>
+  --svz-subagent-scale: 0.62; <span class="c">/* sub-agent size relative to its parent */</span>
+  --svz-mark: 11px; <span class="c">/* mark slot (ascii grows to 3ch) */</span>
+  --svz-badge: 11px; <span class="c">/* state badge diameter */</span>
+  --svz-token: 7px; <span class="c">/* message token */</span>
+  --svz-chip-h: 15px; <span class="c">/* task chip height */</span>
+  --svz-rule: 1px; <span class="c">/* every structural line */</span>
+  --svz-radius: 2px; <span class="c">/* cards, chips, tags */</span>
+  --svz-text-label: 11px; <span class="c">/* mono label */</span>
+  --svz-text-meta: 10px; <span class="c">/* mono meta line */</span>
+  --svz-pending-cap: 2; <span class="c">/* pending tokens at an agent’s feet before +N */</span>
+  --svz-subagent-cap: 3; <span class="c">/* sub-agents drawn before +N */</span>
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .svz { --svz-dur-busy: 0ms; --svz-dur-drift: 0ms; }
+  <span class="c">/* events use --svz-dur-xfade only */</span>
+}</code></pre><pre class="tk-code"><code>.svz-dark, [data-svz-theme="dark"] {
+  <span class="c">/* structure */</span>
+  --svz-ground: <span style="display: inline-block; width: 9px; height: 9px; background: #0E1216; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#0E1216;
+  --svz-ground-2: <span style="display: inline-block; width: 9px; height: 9px; background: #151A20; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#151A20;
+  --svz-ink: <span style="display: inline-block; width: 9px; height: 9px; background: #DCE2E9; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#DCE2E9;
+  --svz-ink-2: <span style="display: inline-block; width: 9px; height: 9px; background: #8E99A5; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#8E99A5;
+  --svz-edge: <span style="display: inline-block; width: 9px; height: 9px; background: #232B33; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#232B33;
+  --svz-edge-2: <span style="display: inline-block; width: 9px; height: 9px; background: #38434E; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#38434E;
+  --svz-face-top: <span style="display: inline-block; width: 9px; height: 9px; background: #1B2129; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#1B2129;
+  --svz-face-left: <span style="display: inline-block; width: 9px; height: 9px; background: #161B21; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#161B21;
+  --svz-face-right: <span style="display: inline-block; width: 9px; height: 9px; background: #11161B; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#11161B;
+  --svz-road: <span style="display: inline-block; width: 9px; height: 9px; background: #141A20; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#141A20;
+
+  <span class="c">/* state */</span>
+  --svz-state-running: <span style="display: inline-block; width: 9px; height: 9px; background: #6BA8EE; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#6BA8EE;
+  --svz-state-success: <span style="display: inline-block; width: 9px; height: 9px; background: #5BC49B; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#5BC49B;
+  --svz-state-warning: <span style="display: inline-block; width: 9px; height: 9px; background: #E3B55B; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#E3B55B;
+  --svz-state-attention: <span style="display: inline-block; width: 9px; height: 9px; background: #F28A3A; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#F28A3A;
+  --svz-state-error: <span style="display: inline-block; width: 9px; height: 9px; background: #F45D5D; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#F45D5D;
+  --svz-state-unknown: <span style="display: inline-block; width: 9px; height: 9px; background: #8B95A0; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#8B95A0;
+
+  <span class="c">/* message kind */</span>
+  --svz-msg-work: <span style="display: inline-block; width: 9px; height: 9px; background: #A99CF3; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#A99CF3;
+  --svz-msg-question: <span style="display: inline-block; width: 9px; height: 9px; background: #E79CC6; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#E79CC6;
+  --svz-msg-status: <span style="display: inline-block; width: 9px; height: 9px; background: #76C2D3; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#76C2D3;
+}</code></pre><pre class="tk-code"><code>.svz-light, [data-svz-theme="light"] {
+  <span class="c">/* structure */</span>
+  --svz-ground: <span style="display: inline-block; width: 9px; height: 9px; background: #F4F5F2; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#F4F5F2;
+  --svz-ground-2: <span style="display: inline-block; width: 9px; height: 9px; background: #FBFBF9; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#FBFBF9;
+  --svz-ink: <span style="display: inline-block; width: 9px; height: 9px; background: #161A1F; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#161A1F;
+  --svz-ink-2: <span style="display: inline-block; width: 9px; height: 9px; background: #59626D; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#59626D;
+  --svz-edge: <span style="display: inline-block; width: 9px; height: 9px; background: #DCDFE0; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#DCDFE0;
+  --svz-edge-2: <span style="display: inline-block; width: 9px; height: 9px; background: #B3B9C0; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#B3B9C0;
+  --svz-face-top: <span style="display: inline-block; width: 9px; height: 9px; background: #FDFDFB; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#FDFDFB;
+  --svz-face-left: <span style="display: inline-block; width: 9px; height: 9px; background: #ECEEEA; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#ECEEEA;
+  --svz-face-right: <span style="display: inline-block; width: 9px; height: 9px; background: #E0E3E0; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#E0E3E0;
+  --svz-road: <span style="display: inline-block; width: 9px; height: 9px; background: #EAECE8; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#EAECE8;
+
+  <span class="c">/* state */</span>
+  --svz-state-running: <span style="display: inline-block; width: 9px; height: 9px; background: #2B67B0; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#2B67B0;
+  --svz-state-success: <span style="display: inline-block; width: 9px; height: 9px; background: #17785A; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#17785A;
+  --svz-state-warning: <span style="display: inline-block; width: 9px; height: 9px; background: #946000; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#946000;
+  --svz-state-attention: <span style="display: inline-block; width: 9px; height: 9px; background: #B34D00; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#B34D00;
+  --svz-state-error: <span style="display: inline-block; width: 9px; height: 9px; background: #C62828; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#C62828;
+  --svz-state-unknown: <span style="display: inline-block; width: 9px; height: 9px; background: #646D78; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#646D78;
+
+  <span class="c">/* message kind */</span>
+  --svz-msg-work: <span style="display: inline-block; width: 9px; height: 9px; background: #6447C4; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#6447C4;
+  --svz-msg-question: <span style="display: inline-block; width: 9px; height: 9px; background: #A8336F; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#A8336F;
+  --svz-msg-status: <span style="display: inline-block; width: 9px; height: 9px; background: #1F6F82; border: 1px solid var(--svz-edge-2); margin-right: 6px; vertical-align: 0"></span>#1F6F82;
+}</code></pre></div></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["dark", "light"], "default": "dark", "section": "Theme"}, "$preview": {"width": 1440, "height": 1480}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.theme ?? 'dark';
+    return { themeClass: t === 'light' ? 'svz-light' : 'svz-dark' };
+  }
+}
+</script>
+</body>
+</html>

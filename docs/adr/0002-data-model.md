@@ -1,0 +1,23 @@
+# ADR 0002: Source-neutral model; snapshot for state, events for cues
+
+Date: 2026-12-05. Status: accepted (commander, delegated). Reversible.
+
+## Decision
+
+- The model is `packages/core/src/model/types.ts`: machines, agents (sub-agents carry `parentId`), tasks (`dependsOn`), messages, and a `SwarmSnapshot` with `asOf`, `source` and `synthetic`.
+- `SwarmEvent` is a small closed union (registration, heartbeat, status, lease, progress, complete, fail, requeue, cancel, message, message-ack).
+- Core ships a pure `reduce(snapshot, event)`. `push(event)` reduces the event into the current snapshot *and* plays it as a motion cue. `setSnapshot()` replaces state with no cues; the scene transitions to the new state.
+- Hosts that already project state (Deck) may call `setSnapshot()` with their own projection and `push()` only for cues they want animated. Hosts with only an event stream call `push()`.
+- `@swarmviz/relay` maps the SwarmRelay v0.1 contract onto `SwarmEvent`. It owns validation, dedupe by `(streamId, eventId)`, ordering by `sequence`, and stream resets. Core stays contract-free.
+- **Never invent activity** (owner rule: live means live). Unknown stays unknown: an absent `activeSubAgents` or `progress` renders as unknown, never as 0. Ambient motion is decorative and never encodes state.
+- **Time:** the reducer uses only event `at`. Staleness is computed at render time from `options.now()` (wall clock live, stream clock in replay) and `staleAfterMs`.
+
+## Rejected
+
+- Binding core to the relay contract: it would block other agent systems and couple releases to the contract.
+- Events only, with no snapshot: hosts with their own projection (Deck) would have to synthesize events.
+- Components that fetch data: hosts own transport and credentials.
+
+## Amendment 2026-12-05 (ADR 0005)
+
+The public model is the nested `FleetData` (ISO 8601 times); state is a normalized flat `FleetState` (epoch ms) reduced by `FleetEvent`s. `setSnapshot` became `setData`. Agent identity is `provider`, `model`, `harness` and `effort`, with the source's free-text `runtimeLabel` kept verbatim. There is no inbox: unacked messages wait at the receiving controller's feet. See ADR 0005.

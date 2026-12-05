@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Fleet · dark · 390</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+
+body { margin: 0 }
+.svz { --svz-font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --svz-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --svz-dur-xfade: 160ms; --svz-dur-check: 160ms; --svz-dur-hold: 400ms; --svz-dur-fade: 320ms; --svz-dur-hop: 200ms; --svz-dur-leg: 640ms; --svz-crawl-speed: 440px/s; --svz-dur-leg-min: 400ms; --svz-dur-leg-max: 900ms; --svz-return-ratio: 0.67; --svz-dur-pause: 120ms; --svz-dur-drop: 180ms; --svz-dur-blip: 600ms; --svz-dur-chip: 700ms; --svz-dur-settle: 240ms; --svz-dur-crack: 160ms; --svz-dur-busy: 2400ms; --svz-dur-drift: 90s; --svz-ease-travel: cubic-bezier(.45,0,.25,1); --svz-ease-settle: cubic-bezier(.22,.8,.3,1); --svz-ease-fade: cubic-bezier(.4,0,1,1); --svz-ease-breathe: cubic-bezier(.37,0,.63,1); --svz-unit: 44px; --svz-agent: 16px; --svz-subagent-scale: 0.62; --svz-mark: 11px; --svz-badge: 11px; --svz-token: 7px; --svz-chip-h: 15px; --svz-rule: 1px; --svz-radius: 2px; --svz-text-label: 11px; --svz-text-meta: 10px; --svz-pending-cap: 2; --svz-subagent-cap: 3; font-family: var(--svz-font-sans); background: var(--svz-ground); color: var(--svz-ink); -webkit-font-smoothing: antialiased; }
+.svz-dark { --svz-ground: #0E1216; --svz-ground-2: #151A20; --svz-ink: #DCE2E9; --svz-ink-2: #8E99A5; --svz-edge: #232B33; --svz-edge-2: #38434E; --svz-face-top: #1B2129; --svz-face-left: #161B21; --svz-face-right: #11161B; --svz-road: #141A20; --svz-state-running: #6BA8EE; --svz-state-success: #5BC49B; --svz-state-warning: #E3B55B; --svz-state-attention: #F28A3A; --svz-state-error: #F45D5D; --svz-state-unknown: #8B95A0; --svz-msg-work: #A99CF3; --svz-msg-question: #E79CC6; --svz-msg-status: #76C2D3; color-scheme: dark; }
+.svz-light { --svz-ground: #F4F5F2; --svz-ground-2: #FBFBF9; --svz-ink: #161A1F; --svz-ink-2: #59626D; --svz-edge: #DCDFE0; --svz-edge-2: #B3B9C0; --svz-face-top: #FDFDFB; --svz-face-left: #ECEEEA; --svz-face-right: #E0E3E0; --svz-road: #EAECE8; --svz-state-running: #2B67B0; --svz-state-success: #17785A; --svz-state-warning: #946000; --svz-state-attention: #B34D00; --svz-state-error: #C62828; --svz-state-unknown: #646D78; --svz-msg-work: #6447C4; --svz-msg-question: #A8336F; --svz-msg-status: #1F6F82; color-scheme: light; }
+.svz-dark, .svz-light { background: var(--svz-ground); color: var(--svz-ink); }
+.svz *, .svz *::before, .svz *::after { box-sizing: border-box; }
+.svz .mono { font-family: var(--svz-font-mono); }
+.svz svg text { font-family: var(--svz-font-mono); }
+.svz a { color: var(--svz-ink-2); } .svz a:hover { color: var(--svz-ink); }
+
+/* ground */
+.v-dots { fill: none; stroke: var(--svz-edge-2); stroke-width: 1.6; stroke-linecap: round; opacity: .7; }
+.v-road { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.2; stroke-dasharray: 6 5; opacity: .5; }
+.v-road.r-quiet { stroke-dasharray: 1.2 5.5; stroke-linecap: round; opacity: .42; }
+.v-trail { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 0.1 6; }
+
+/* machine */
+.v-ft { fill: var(--svz-face-top); stroke: var(--svz-edge-2); stroke-width: 1; stroke-linejoin: round; }
+.v-fl { fill: var(--svz-face-left); stroke: var(--svz-edge-2); stroke-width: 1; stroke-linejoin: round; }
+.v-fr { fill: var(--svz-face-right); stroke: var(--svz-edge-2); stroke-width: 1; stroke-linejoin: round; }
+.v-lid { fill: none; stroke: var(--svz-edge-2); stroke-width: 1; opacity: .55; }
+.v-vent { fill: none; stroke: var(--svz-edge-2); stroke-width: 1; }
+.m-online { --mc: var(--svz-state-success); }
+.m-stale { --mc: var(--svz-state-warning); }
+.m-offline { --mc: var(--svz-state-error); }
+.m-unknown { --mc: var(--svz-state-unknown); }
+.m-hub { --mc: var(--svz-ink-2); }
+.m-stale .v-ft { fill: url(#svz-hatch); }
+.m-offline .v-ft, .m-offline .v-fl, .m-offline .v-fr { fill: var(--svz-ground); stroke: var(--svz-ink-2); stroke-opacity: .55; }
+.m-offline .v-lid, .m-offline .v-vent { opacity: .25; }
+.m-unknown .v-ft, .m-unknown .v-fl, .m-unknown .v-fr { fill: none; stroke: var(--svz-state-unknown); stroke-dasharray: 3 3; }
+.m-unknown .v-lid, .m-unknown .v-vent { display: none; }
+.m-sim .v-fl, .m-sim .v-fr { fill: url(#svz-dots); }
+.v-ledf { fill: var(--mc); }
+.v-leds { fill: none; stroke: var(--mc); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.v-ledd { fill: none; stroke: var(--mc); stroke-width: 1.3; stroke-dasharray: 2 1.6; }
+.v-ledt { font-size: 7px; font-weight: 600; fill: var(--mc); text-anchor: middle; }
+.v-mast { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.v-mast-b { opacity: .38; }
+.v-mast-leg { stroke-width: 1.4; }
+.v-dish { fill: var(--svz-face-top); stroke: var(--svz-ink-2); stroke-width: 1.1; }
+.v-dish-in { fill: var(--svz-face-right); stroke: var(--svz-edge-2); stroke-width: 1; }
+.v-beacon { fill: var(--svz-ink); }
+.v-beacon-ring { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; }
+.v-blip { fill: none; stroke: var(--svz-state-success); stroke-width: 1.2; }
+.v-name { font-size: 11px; font-weight: 500; fill: var(--svz-ink); text-anchor: middle; }
+.v-name-s { font-size: 10px; font-weight: 500; fill: var(--svz-ink); }
+.v-meta { font-size: 10px; fill: var(--svz-ink-2); }
+.v-meta-s { font-size: 10px; fill: var(--mc); }
+.v-simtag rect { fill: var(--svz-ground); stroke: var(--svz-ink-2); stroke-width: 1; stroke-dasharray: 2 2; }
+.v-simtag text { font-size: 7.5px; letter-spacing: .12em; fill: var(--svz-ink-2); font-weight: 500; }
+
+/* tokens, chips, badges */
+.v-tk { stroke: var(--svz-ground); stroke-width: 1.2; stroke-linejoin: round; }
+.k-work { fill: var(--svz-msg-work); }
+.k-question { fill: var(--svz-msg-question); }
+.k-status { fill: var(--svz-msg-status); }
+.v-tkl { font-size: 5.5px; font-weight: 600; fill: var(--svz-ground); text-anchor: middle; }
+.v-ack { fill: var(--svz-ground-2); stroke: var(--svz-state-success); stroke-width: 1.1; }
+.v-ackg { fill: none; stroke: var(--svz-state-success); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.v-plus rect { fill: var(--svz-ground-2); stroke: var(--svz-ink-2); stroke-width: 1; }
+.v-plus text { font-size: 9px; font-weight: 500; fill: var(--svz-ink); text-anchor: middle; }
+.v-plus.unk rect { stroke-dasharray: 2 1.5; stroke: var(--svz-state-unknown); }
+.v-plus.unk text { fill: var(--svz-state-unknown); }
+.c-lease { --cc: var(--svz-state-running); }
+.c-done { --cc: var(--svz-state-success); }
+.c-fail { --cc: var(--svz-state-error); }
+.v-chip { fill: var(--svz-ground-2); stroke: var(--cc); stroke-width: 1; }
+.c-done .v-chip { fill: color-mix(in oklab, var(--svz-state-success) 18%, var(--svz-ground-2)); }
+.c-fail .v-chip { fill: color-mix(in oklab, var(--svz-state-error) 12%, var(--svz-ground-2)); }
+.v-chipt { font-size: 9.5px; font-weight: 500; fill: var(--svz-ink); }
+.v-chipg { fill: none; stroke: var(--cc); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.v-chipf { fill: var(--cc); }
+.v-crack { fill: none; stroke: var(--cc); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; }
+.v-lead { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; stroke-dasharray: 1 2.5; opacity: .8; }
+
+/* agent */
+.s-idle { --sc: var(--svz-ink-2); }
+.s-busy { --sc: var(--svz-state-running); }
+.s-approval, .s-blocked, .s-stalled { --sc: var(--svz-state-attention); }
+.s-exhausted { --sc: var(--svz-state-warning); }
+.s-failed { --sc: var(--svz-state-error); }
+.s-paused { --sc: var(--svz-ink-2); }
+.s-offline { --sc: var(--svz-ink-2); }
+.s-unknown { --sc: var(--svz-state-unknown); }
+.v-shadow { fill: var(--svz-ink); opacity: .12; }
+.v-ring { fill: none; stroke: var(--sc); stroke-width: 1; stroke-dasharray: 3 2.5; }
+.v-sel { fill: none; stroke: var(--svz-ink); stroke-width: 1.2; }
+.v-body { fill: var(--svz-ground-2); stroke: var(--sc); stroke-width: 1.35; }
+.v-leg { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.v-eye { fill: var(--svz-ink); }
+.v-eyel { fill: none; stroke: var(--svz-ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.v-badge { fill: var(--svz-ground-2); stroke: var(--sc); stroke-width: 1.15; }
+.v-gf { fill: var(--sc); }
+.v-gs { fill: none; stroke: var(--sc); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.v-gw { stroke-width: 1.9; }
+.v-gt { font-size: 8px; font-weight: 600; fill: var(--sc); text-anchor: middle; }
+.v-mk { fill: var(--svz-ground-2); stroke: var(--svz-ink-2); stroke-width: 1; }
+.v-mk.unk { fill: none; stroke: var(--svz-state-unknown); stroke-dasharray: 2 1.5; }
+.v-mkf { fill: var(--svz-ink); }
+.v-mks { fill: none; stroke: var(--svz-ink); stroke-width: 1.15; stroke-linejoin: round; stroke-linecap: round; }
+.v-mkt { font-size: 6.6px; font-weight: 600; fill: var(--svz-ink); text-anchor: middle; }
+.v-mkm { font-family: var(--svz-font-sans) !important; font-size: 8.5px; font-weight: 600; fill: var(--svz-ink); text-anchor: middle; }
+.v-mkq { font-size: 7.5px; font-weight: 600; fill: var(--svz-state-unknown); text-anchor: middle; }
+.v-clock { fill: var(--svz-ground-2); stroke: var(--svz-ink-2); stroke-width: 1.1; }
+.v-clockh { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.1; stroke-linecap: round; }
+/* failed stands out: red-tinted body, solid red badge, ground-colored cross */
+.s-failed .v-body { fill: color-mix(in oklab, var(--svz-state-error) 16%, var(--svz-ground-2)); stroke-width: 1.6; }
+.s-failed .v-badge { fill: var(--svz-state-error); }
+.s-failed .v-gs { stroke: var(--svz-ground); stroke-width: 1.6; }
+.s-unknown .v-body { fill: none; stroke-dasharray: 2.6 2; }
+.s-unknown .v-badge { stroke-dasharray: 2 1.5; }
+.s-offline .v-body { fill: var(--svz-ground); }
+.s-offline .v-leg { opacity: .6; }
+.a-stale .v-body { fill: url(#svz-hatch-a); stroke-dasharray: 4 2; }
+.a-sub .v-body, .a-sub .v-leg { stroke-width: 1.9; }
+.a-sub .v-badge { stroke-width: 1.6; }
+.a-sub .v-gs { stroke-width: 1.8; }
+.a-sub .v-shadow { opacity: .1; }
+
+/* sheets */
+.c-dot { fill: var(--svz-ink-2); }
+.c-line { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; opacity: .7; }
+.c-t { font-size: 11px; font-weight: 500; fill: var(--svz-ink); }
+.c-s { font-size: 10px; fill: var(--svz-ink-2); }
+.c-end { text-anchor: end; }
+.c-mid { text-anchor: middle; }
+.v-groundline { fill: none; stroke: var(--svz-edge); stroke-width: 1; }
+
+/* enlarged specimens keep thin rules */
+.nss * { vector-effect: non-scaling-stroke; }
+.nss .v-body, .nss .v-leg, .nss .v-badge, .nss .v-gs, .nss .v-mk, .nss .v-mks, .nss .v-sel, .nss .v-eyel, .nss .v-crack, .nss .v-ring, .nss .v-clock, .nss .v-clockh { stroke-width: 1.8px; }
+.nss .v-gw { stroke-width: 3px; }
+.nss .v-tk { stroke-width: 1.5px; }
+
+/* mark-set switching (docs preview) */
+.ms-logo .mk-ascii, .ms-logo .mk-mono, .ms-ascii .mk-logo, .ms-ascii .mk-mono, .ms-mono .mk-logo, .ms-mono .mk-ascii { display: none; }
+
+/* motion */
+@keyframes svz-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-1.4px) } }
+.svz-motion .v-bob { animation: svz-bob var(--svz-dur-busy) var(--svz-ease-breathe) infinite; }
+.svz-reduced .v-bob { animation: none; }
+@media (prefers-reduced-motion: reduce) { .svz .v-bob { animation: none; } }
+
+/* html furniture */
+.svz .tag { font-family: var(--svz-font-mono); font-size: 10px; letter-spacing: .08em; color: var(--svz-ink-2); border: 1px solid var(--svz-edge-2); border-radius: 2px; padding: 2px 6px; }
+.svz .card { background: var(--svz-ground-2); border: 1px solid var(--svz-edge-2); border-radius: 2px; }
+.svz .kv { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px; row-gap: 7px; font-family: var(--svz-font-mono); font-size: 11px; }
+.svz .kv .k { color: var(--svz-ink-2); }
+.svz .kv .v { color: var(--svz-ink); }
+.svz .eyebrow { font-family: var(--svz-font-mono); font-size: 11px; letter-spacing: .12em; color: var(--svz-ink-2); text-transform: uppercase; }
+.svz .rule { border-top: 1px solid var(--svz-edge); }
+.svz .cap { font-family: var(--svz-font-mono); font-size: 11px; color: var(--svz-ink-2); line-height: 1.5; }
+.svz .lbl { font-family: var(--svz-font-mono); font-size: 12px; color: var(--svz-ink); font-weight: 500; }
+.svz .panel { border: 1px solid var(--svz-edge); border-radius: 2px; }
+.svz .unk { display: inline-flex; align-items: center; gap: 6px; color: var(--svz-state-unknown); }
+.svz .unk b { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1px dashed var(--svz-state-unknown); border-radius: 2px; font-weight: 600; font-size: 10px; }
+.svz .st-running { color: var(--svz-state-running); } .svz .st-success { color: var(--svz-state-success); }
+.svz .st-warning { color: var(--svz-state-warning); } .svz .st-attention { color: var(--svz-state-attention); } .svz .st-error { color: var(--svz-state-error); }
+.svz .st-unknown { color: var(--svz-state-unknown); }
+
+</style>
+</helmet>
+<div class="svz svz-dark {{motionClass}}" style="position: relative; width: 390px; height: 844px; overflow: hidden">
+<svg width="0" height="0" style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true"><defs>
+<pattern id="svz-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(-27)"><rect class="v-ft" x="-1" y="-1" width="7" height="7" style="stroke: none"></rect><path d="M0 0 V5" style="stroke: var(--svz-state-warning); stroke-width: 1; opacity: .55"></path></pattern>
+<pattern id="svz-hatch-a" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(45)"><rect x="-1" y="-1" width="5" height="5" style="fill: var(--svz-ground-2)"></rect><path d="M0 0 V3" style="stroke: var(--svz-ink-2); stroke-width: .9; opacity: .7"></path></pattern>
+<pattern id="svz-dots" patternUnits="userSpaceOnUse" width="4" height="4"><rect x="0" y="0" width="4" height="4" style="fill: var(--svz-face-left)"></rect><circle cx="2" cy="2" r=".7" style="fill: var(--svz-ink-2); opacity: .6"></circle></pattern>
+</defs></svg>
+<header style="position: absolute; left: 0; top: 0; width: 390px; height: 48px; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 0 16px; border-bottom: 1px solid var(--svz-edge)">
+<div style="display: flex; align-items: center; gap: 10px"><svg width="18" height="18" viewBox="-10 -9 20 20" aria-hidden="true"><g class="m-hub"><polygon class="v-fl" points="-8.4,0 0,4.2 0,-0.4 -8.4,-4.6"></polygon><polygon class="v-fr" points="8.4,0 0,4.2 0,-0.4 8.4,-4.6"></polygon><polygon class="v-ft" points="0,-8.8 8.4,-4.6 0,-0.4 -8.4,-4.6"></polygon></g></svg><span style="font-size: 14px; font-weight: 600; letter-spacing: -.01em">SwarmViz</span><span style="font-size: 14px; color: var(--svz-ink-2)">/</span><span style="font-size: 14px">Fleet</span></div>
+<div class="mono" style="display: flex; align-items: center; gap: 12px; font-size: 11px; color: var(--svz-ink-2)"><span class="tag">SAMPLE</span></div>
+</header>
+<div class="mono" style="position: absolute; left: 0; top: 48px; width: 390px; height: 40px; display: flex; align-items: center; gap: 16px; padding: 0 16px; font-size: 11px; color: var(--svz-ink-2); border-bottom: 1px solid var(--svz-edge)">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 6px; height: 6px; border-radius: 50%; background: var(--svz-state-success); flex: none"></span>2 online</span>
+<span class="st-warning" style="display: inline-flex; align-items: center; gap: 6px"><svg width="13" height="13" viewBox="-6.5 -6.5 13 13" aria-hidden="true" style="flex: none"><circle class="v-clock" r="5"></circle><path class="v-clockh" d="M0 -2.7 V0 L2 1.2"></path></svg>1 stale</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><svg width="12" height="12" viewBox="-6.0 -6.0 12 12" aria-hidden="true" style="flex: none"><rect class="v-tk k-work" x="-4" y="-4" width="8" height="8" rx="1"></rect></svg>1 pending</span>
+<span style="margin-left: auto">8 agents</span>
+</div>
+<svg width="390" height="420" viewBox="0 0 390 420" style="position: absolute; left: 0; top: 88px" role="img" aria-label="Fleet at phone width: commander hub with den-tower, shelf-mini and attic-laptop.">
+<path class="v-dots" d="M99 30h0M51 54h0M195 30h0M147 54h0M99 78h0M51 102h0M291 30h0M243 54h0M195 78h0M147 102h0M99 126h0M51 150h0M339 54h0M291 78h0M243 102h0M195 126h0M147 150h0M99 174h0M51 198h0M339 102h0M291 126h0M243 150h0M195 174h0M147 198h0M99 222h0M51 246h0M339 150h0M291 174h0M243 198h0M195 222h0M147 246h0M99 270h0M51 294h0M339 198h0M291 222h0M243 246h0M195 270h0M147 294h0M99 318h0M51 342h0M339 246h0M291 270h0M243 294h0M195 318h0M147 342h0M99 366h0M51 390h0M339 294h0M291 318h0M243 342h0M195 366h0M147 390h0M339 342h0M291 366h0M243 390h0M339 390h0"></path><path class="v-road r-quiet" d="M185.8 201.2 L144.5 108.5"></path><path class="v-road" d="M176.1 237.8 L97.3 303.4"></path><path class="v-road" d="M213.9 237.8 L293.1 303.7"></path><g class="m-stale"><polygon class="v-fl" points="100.9,90 142.2,110.6 142.2,103.4 100.9,82.8"></polygon><polygon class="v-fr" points="173.9,94.8 142.2,110.6 142.2,103.4 173.9,87.6"></polygon><polygon class="v-ft" points="132.6,67 173.9,87.6 142.2,103.4 100.9,82.8"></polygon><path class="v-lid" d="M100.9 84.6 L142.2 105.2 L173.9 89.4"></path></g><g class="m-stale"><circle class="v-leds" cx="136.4" cy="104.2" r="2.3"></circle></g><g transform="translate(137.4 89) scale(0.8)"><g class="v-a s-exhausted a-stale"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><g transform="rotate(-7)"><path class="v-leg" d="M-3.4 -4 L-5.6 0 M3.4 -4 L4.6 -1.2"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><path class="v-eyel" d="M-4.2 -11.9 h2.6 M3.4 -11.9 h2.6"></path><g class="mk-logo" transform="translate(-6.6 -21.6)"><rect class="v-mk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><path class="v-mks" d="M0 -3 L3.2 2.5 H-3.2 Z"></path></g></g><g transform="translate(7.2 -21.2)"><circle class="v-badge" r="5.6"></circle><rect class="v-gs" x="-3.3" y="-1.9" width="5.6" height="3.8" rx=".6"></rect><rect class="v-gf" x="2.6" y="-.9" width="1.1" height="1.8"></rect></g></g><g transform="translate(-12.5 -5)"><circle class="v-clock" r="4.6"></circle><path class="v-clockh" d="M0 -2.5 V0 L1.8 1.1"></path></g></g></g><g class="m-hub"><polygon class="v-fl" points="142.2,222 195,248.4 195,240.7 142.2,214.3"></polygon><polygon class="v-fr" points="247.8,222 195,248.4 195,240.7 247.8,214.3"></polygon><polygon class="v-ft" points="195,187.9 247.8,214.3 195,240.7 142.2,214.3"></polygon></g><g class="m-hub"><polygon class="v-fl" points="157.6,214.3 195,233 195,227.3 157.6,208.6"></polygon><polygon class="v-fr" points="232.4,214.3 195,233 195,227.3 232.4,208.6"></polygon><polygon class="v-ft" points="195,189.8 232.4,208.6 195,227.3 157.6,208.6"></polygon></g><path class="v-mast" d="M177.7 207.1 L177.7 199"></path><path class="v-mast v-mast-b" d="M195 201.4 L207.2 198 M209.4 208.6 L195 191.9 M180.6 208.6 L195 191.9 M195 201.4 L182.8 198 M195 191.9 L205 187.4 M207.2 198 L195 182.4 M182.8 198 L195 182.4 M195 191.9 L185 187.4 M195 182.4 L202.8 176.9 M205 187.4 L195 173 M185 187.4 L195 173 M195 182.4 L187.2 176.9 M195 173 L200.6 166.3 M202.8 176.9 L195 163.5 M187.2 176.9 L195 163.5 M195 173 L189.4 166.3 M195 163.5 L198.4 155.8 M200.6 166.3 L195 154.1 M189.4 166.3 L195 154.1 M195 163.5 L191.6 155.8"></path><path class="v-mast" d="M195 201.4 L209.4 208.6 L195 215.8 L180.6 208.6 Z M195 191.9 L207.2 198 L195 204.1 L182.8 198 Z M195 182.4 L205 187.4 L195 192.4 L185 187.4 Z M195 173 L202.8 176.9 L195 180.8 L187.2 176.9 Z M195 163.5 L200.6 166.3 L195 169.1 L189.4 166.3 Z M195 154.1 L198.4 155.8 L195 157.4 L191.6 155.8 Z"></path><path class="v-mast v-mast-leg" d="M195 201.4 L195 154.1 M209.4 208.6 L198.4 155.8 M195 215.8 L195 157.4 M180.6 208.6 L191.6 155.8"></path><path class="v-mast" d="M209.4 208.6 L195 204.1 M195 215.8 L207.2 198 M195 215.8 L182.8 198 M180.6 208.6 L195 204.1 M207.2 198 L195 192.4 M195 204.1 L205 187.4 M195 204.1 L185 187.4 M182.8 198 L195 192.4 M205 187.4 L195 180.8 M195 192.4 L202.8 176.9 M195 192.4 L187.2 176.9 M185 187.4 L195 180.8 M202.8 176.9 L195 169.1 M195 180.8 L200.6 166.3 M195 180.8 L189.4 166.3 M187.2 176.9 L195 169.1 M200.6 166.3 L195 157.4 M195 169.1 L198.4 155.8 M195 169.1 L191.6 155.8 M189.4 166.3 L195 157.4"></path><g class=""><g transform="translate(199.6 177.9) rotate(75)"><ellipse class="v-dish" cx="0" cy="0" rx="5.8" ry="2.4"></ellipse><ellipse class="v-dish-in" cx="0" cy="0.3" rx="3.6" ry="1.3"></ellipse></g><path class="v-mast" d="M199.6 177.9 L204.3 176.6"></path><circle class="v-beacon" cx="204.3" cy="176.6" r="1.2"></circle></g><path class="v-mast" d="M195 155.8 L195 148.6"></path><circle class="v-beacon-ring" cx="195" cy="148.6" r="4.6"></circle><circle class="v-beacon" cx="195" cy="148.6" r="2.2"></circle><g class=""><g transform="translate(177.7 199) rotate(-38)"><ellipse class="v-dish" cx="0" cy="0" rx="12" ry="5"></ellipse><ellipse class="v-dish-in" cx="0" cy="0.7" rx="7.4" ry="2.6"></ellipse></g><path class="v-mast" d="M177.7 199 L171.4 190.9"></path><circle class="v-beacon" cx="171.4" cy="190.9" r="1.2"></circle></g><g class="m-online"><polygon class="v-fl" points="57.2,312 87,326.9 87,313.7 57.2,298.8"></polygon><polygon class="v-fr" points="116.8,312 87,326.9 87,313.7 116.8,298.8"></polygon><polygon class="v-ft" points="87,283.9 116.8,298.8 87,313.7 57.2,298.8"></polygon><path class="v-lid" d="M57.2 302.1 L87 317 L116.8 302.1"></path></g><g class="m-online"><circle class="v-ledf" cx="81.2" cy="315.8" r="2.3"></circle></g><g transform="translate(69.8 297.7) scale(0.5)"><g class="v-a s-idle a-sub"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><path class="v-leg" d="M-6 -1.2 H-2.6 M2.6 -1.2 H6"></path><rect class="v-body" x="-8" y="-16" width="16" height="14" rx="4.5"></rect><rect class="v-eye" x="-3.8" y="-11.6" width="1.8" height="3.4" rx=".9"></rect><rect class="v-eye" x="3.8" y="-11.6" width="1.8" height="3.4" rx=".9"></rect></g></g><g transform="translate(100.9 297.7) scale(0.5)"><g class="v-a s-idle a-sub"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><path class="v-leg" d="M-6 -1.2 H-2.6 M2.6 -1.2 H6"></path><rect class="v-body" x="-8" y="-16" width="16" height="14" rx="4.5"></rect><rect class="v-eye" x="-3.8" y="-11.6" width="1.8" height="3.4" rx=".9"></rect><rect class="v-eye" x="3.8" y="-11.6" width="1.8" height="3.4" rx=".9"></rect></g></g><g class="m-online"><polygon class="v-fl" points="274.2,312 303,326.4 303,284.4 274.2,270"></polygon><polygon class="v-fr" points="331.8,312 303,326.4 303,284.4 331.8,270"></polygon><polygon class="v-ft" points="303,255.6 331.8,270 303,284.4 274.2,270"></polygon><path class="v-lid" d="M274.2 273.4 L303 287.8 L331.8 273.4"></path><path class="v-vent" d="M325.3 302.6 L316 307.3"></path><path class="v-vent" d="M325.3 299.8 L316 304.4"></path><path class="v-vent" d="M325.3 296.9 L316 301.6"></path></g><g class="m-online"><circle class="v-ledf" cx="297.2" cy="297.5" r="2.3"></circle></g><g transform="translate(287.4 270.6) scale(0.5)"><g class="v-a s-busy a-sub"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><g class="v-bob"><path class="v-leg" d="M-3.4 -4 V0 M3.4 -4 V0"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><rect class="v-eye" x="-3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><rect class="v-eye" x="3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect></g></g></g><g transform="translate(318.6 270.6) scale(0.5)"><g class="v-a s-stalled a-sub"><ellipse class="v-ring" cx="0" cy="0" rx="12" ry="4.2"></ellipse><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><path class="v-leg" d="M-3.4 -4 L-5.6 0 M3.4 -4 L4.6 -1.2"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><circle class="v-eye" cx="-2.9" cy="-11.9" r="1.45"></circle><circle class="v-eye" cx="4.7" cy="-11.9" r="1.45"></circle><g transform="translate(7.2 -21.2)"><circle class="v-badge" r="5.6"></circle><path class="v-gs" d="M-2.3 -3 H2.3 L-2.3 3 H2.3 Z"></path></g></g></g><g transform="translate(274.3 265.6) scale(0.5)"><g class="v-a s-busy a-sub"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><g class="v-bob"><path class="v-leg" d="M-3.4 -4 V0 M3.4 -4 V0"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><rect class="v-eye" x="-3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><rect class="v-eye" x="3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect></g></g></g><g transform="translate(303 273.8) scale(0.8)"><g class="v-a s-busy"><ellipse class="v-sel" cx="0" cy="0" rx="13" ry="4.6"></ellipse><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><g class="v-bob"><path class="v-leg" d="M-3.4 -4 V0 M3.4 -4 V0"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><rect class="v-eye" x="-3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><rect class="v-eye" x="3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><g class="mk-logo" transform="translate(-6.6 -21.6)"><rect class="v-mk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><circle r="3.1" class="v-mks"></circle><circle r="1" class="v-mkf"></circle></g></g><g transform="translate(7.2 -21.2)"><circle class="v-badge" r="5.6"></circle><circle r="2.3" class="v-gf"></circle></g></g></g></g><rect class="v-tk k-work" x="296.9" y="276.3" width="5.7" height="5.7" rx="1"></rect><path class="v-lead" d="M303 249.2 V243.5"></path><g class="c-lease" transform="translate(303 237.4) scale(0.82)"><rect class="v-chip" x="-31.1" y="-7.5" width="62.2" height="15" rx="2"></rect><circle class="v-chipf" cx="-23.1" cy="0" r="2.4"></circle><text class="v-chipt" x="-17.1" y="3.4">PAN-101</text></g><path class="v-trail" d="M99.2 301.8 L126.6 279"></path><g transform="translate(126.6 279) scale(0.8)"><g class="v-a s-busy"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><path class="v-leg" d="M-3.4 -4 V0 M3.4 -4 V0"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><rect class="v-eye" x="-3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><rect class="v-eye" x="3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><path class="v-tk k-question" d="M12.5 -15.9 L17.4 -11 L12.5 -6 L7.5 -11 Z"></path><g class="mk-logo" transform="translate(-6.6 -21.6)"><rect class="v-mk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><path class="v-mks" d="M-2.9 2.6 V.4 M0 2.6 V-2.6 M2.9 2.6 V-1"></path></g></g><g transform="translate(7.2 -21.2)"><circle class="v-badge" r="5.6"></circle><circle r="2.3" class="v-gf"></circle></g></g></g><text class="v-name" x="142.2" y="126.2">attic-laptop</text><g class="m-stale"><g transform="translate(109.7 136.7)"><circle r="3.8" class="v-leds"></circle><path class="v-leds" d="M0 -2 V0 L1.5 1"></path></g><text class="v-meta-s" x="118.7" y="140.2">stale · 6m</text></g><text class="v-name" x="195" y="264">commander</text><g class="m-hub"><g transform="translate(183.5 274.5)"><circle r="3.4" class="v-leds"></circle><circle r="1.2" class="v-ledf"></circle></g><text class="v-meta" x="192.5" y="278">hub</text></g><text class="v-name" x="87" y="342.5">shelf-mini</text><g class="m-online"><g transform="translate(66.5 353)"><circle r="3.2" class="v-ledf"></circle></g><text class="v-meta-s" x="75.5" y="356.5">online</text></g><text class="v-name" x="303" y="342">den-tower</text><g class="m-online"><g transform="translate(282.5 352.5)"><circle r="3.2" class="v-ledf"></circle></g><text class="v-meta-s" x="291.5" y="356">online</text></g>
+</svg>
+<div style="position: absolute; left: 0; top: 508px; width: 390px; height: 336px; background: var(--svz-ground-2); border-top: 1px solid var(--svz-edge-2); padding: 10px 16px 24px; display: flex; flex-direction: column; gap: 12px">
+<div style="align-self: center; width: 36px; height: 3px; background: var(--svz-edge-2); border-radius: 2px"></div>
+<div style="display: flex; align-items: center; gap: 10px">
+<svg width="24" height="24" viewBox="-12 -12 24 24" aria-hidden="true" style="flex: none"><g transform="scale(2)"><g class="mk-logo" transform="translate(0 0)"><rect class="v-mk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><circle r="3.1" class="v-mks"></circle><circle r="1" class="v-mkf"></circle></g></g></g></svg>
+<div style="display: flex; flex-direction: column; gap: 3px; flex: 1; min-width: 0">
+<span class="lbl">den-tower / controller</span>
+<span class="cap">3 sub-agents · 1 stalled</span>
+</div>
+<span class="mono st-running" style="display: inline-flex; align-items: center; gap: 6px; font-size: 11px"><svg width="13" height="13" viewBox="-6.5 -6.5 13 13" aria-hidden="true" style="flex: none"><g class="s-busy"><circle class="v-badge" r="5.4"></circle><circle r="2.3" class="v-gf"></circle></g></svg>busy</span>
+</div>
+<div class="rule"></div>
+<div class="kv">
+<span class="k">provider</span><span class="v">Anthropic</span>
+<span class="k">model</span><span class="v">claude-opus-5-5</span>
+<span class="k">harness</span><span class="v">Claude Code</span>
+<span class="k">effort</span><span class="v">high</span>
+<span class="k">task</span><span class="v">PAN-101 · lease 12m left</span>
+<span class="k">usage</span><span class="v">5h window · resets 16:40</span>
+</div>
+<div style="display: flex; align-items: center; gap: 10px; padding-left: 88px">
+<div style="flex: 1; height: 4px; background: var(--svz-edge); position: relative"><div style="position: absolute; left: 0; top: 0; bottom: 0; width: 58%; background: var(--svz-ink-2)"></div></div>
+<span class="mono" style="font-size: 11px; color: var(--svz-ink)">58%</span>
+</div>
+<div style="display: flex; gap: 8px; margin-top: auto">
+<button type="button" class="mono" style="flex: 1; height: 44px; background: transparent; color: var(--svz-ink); border: 1px solid var(--svz-edge-2); border-radius: 2px; font-size: 12px">Open task</button>
+<button type="button" class="mono" style="flex: 1; height: 44px; background: transparent; color: var(--svz-ink); border: 1px solid var(--svz-edge-2); border-radius: 2px; font-size: 12px">Sub-agents (3)</button>
+</div>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"motion": {"editor": "enum", "options": ["full", "reduced"], "default": "full", "section": "Motion"}, "$preview": {"width": 390, "height": 844}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const m = this.props.motion ?? 'full';
+    return { motionClass: m === 'reduced' ? 'svz-reduced' : 'svz-motion' };
+  }
+}
+</script>
+</body>
+</html>

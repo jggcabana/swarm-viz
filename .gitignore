@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+*.tsbuildinfo
+.vite/
+test-results/
+playwright-report/
+__screenshots__/
+.DS_Store
+Thumbs.db
+.env*

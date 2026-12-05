@@ -1,0 +1,211 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Machine · anatomy</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&amp;family=Geist+Mono:wght@400;500;600&amp;display=swap">
+<style>
+
+body { margin: 0 }
+.svz { --svz-font-sans: "Geist", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; --svz-font-mono: "Geist Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; --svz-dur-xfade: 160ms; --svz-dur-check: 160ms; --svz-dur-hold: 400ms; --svz-dur-fade: 320ms; --svz-dur-hop: 200ms; --svz-dur-leg: 640ms; --svz-crawl-speed: 440px/s; --svz-dur-leg-min: 400ms; --svz-dur-leg-max: 900ms; --svz-return-ratio: 0.67; --svz-dur-pause: 120ms; --svz-dur-drop: 180ms; --svz-dur-blip: 600ms; --svz-dur-chip: 700ms; --svz-dur-settle: 240ms; --svz-dur-crack: 160ms; --svz-dur-busy: 2400ms; --svz-dur-drift: 90s; --svz-ease-travel: cubic-bezier(.45,0,.25,1); --svz-ease-settle: cubic-bezier(.22,.8,.3,1); --svz-ease-fade: cubic-bezier(.4,0,1,1); --svz-ease-breathe: cubic-bezier(.37,0,.63,1); --svz-unit: 44px; --svz-agent: 16px; --svz-subagent-scale: 0.62; --svz-mark: 11px; --svz-badge: 11px; --svz-token: 7px; --svz-chip-h: 15px; --svz-rule: 1px; --svz-radius: 2px; --svz-text-label: 11px; --svz-text-meta: 10px; --svz-pending-cap: 2; --svz-subagent-cap: 3; font-family: var(--svz-font-sans); background: var(--svz-ground); color: var(--svz-ink); -webkit-font-smoothing: antialiased; }
+.svz-dark { --svz-ground: #0E1216; --svz-ground-2: #151A20; --svz-ink: #DCE2E9; --svz-ink-2: #8E99A5; --svz-edge: #232B33; --svz-edge-2: #38434E; --svz-face-top: #1B2129; --svz-face-left: #161B21; --svz-face-right: #11161B; --svz-road: #141A20; --svz-state-running: #6BA8EE; --svz-state-success: #5BC49B; --svz-state-warning: #E3B55B; --svz-state-attention: #F28A3A; --svz-state-error: #F45D5D; --svz-state-unknown: #8B95A0; --svz-msg-work: #A99CF3; --svz-msg-question: #E79CC6; --svz-msg-status: #76C2D3; color-scheme: dark; }
+.svz-light { --svz-ground: #F4F5F2; --svz-ground-2: #FBFBF9; --svz-ink: #161A1F; --svz-ink-2: #59626D; --svz-edge: #DCDFE0; --svz-edge-2: #B3B9C0; --svz-face-top: #FDFDFB; --svz-face-left: #ECEEEA; --svz-face-right: #E0E3E0; --svz-road: #EAECE8; --svz-state-running: #2B67B0; --svz-state-success: #17785A; --svz-state-warning: #946000; --svz-state-attention: #B34D00; --svz-state-error: #C62828; --svz-state-unknown: #646D78; --svz-msg-work: #6447C4; --svz-msg-question: #A8336F; --svz-msg-status: #1F6F82; color-scheme: light; }
+.svz-dark, .svz-light { background: var(--svz-ground); color: var(--svz-ink); }
+.svz *, .svz *::before, .svz *::after { box-sizing: border-box; }
+.svz .mono { font-family: var(--svz-font-mono); }
+.svz svg text { font-family: var(--svz-font-mono); }
+.svz a { color: var(--svz-ink-2); } .svz a:hover { color: var(--svz-ink); }
+
+/* ground */
+.v-dots { fill: none; stroke: var(--svz-edge-2); stroke-width: 1.6; stroke-linecap: round; opacity: .7; }
+.v-road { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.2; stroke-dasharray: 6 5; opacity: .5; }
+.v-road.r-quiet { stroke-dasharray: 1.2 5.5; stroke-linecap: round; opacity: .42; }
+.v-trail { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.4; stroke-linecap: round; stroke-dasharray: 0.1 6; }
+
+/* machine */
+.v-ft { fill: var(--svz-face-top); stroke: var(--svz-edge-2); stroke-width: 1; stroke-linejoin: round; }
+.v-fl { fill: var(--svz-face-left); stroke: var(--svz-edge-2); stroke-width: 1; stroke-linejoin: round; }
+.v-fr { fill: var(--svz-face-right); stroke: var(--svz-edge-2); stroke-width: 1; stroke-linejoin: round; }
+.v-lid { fill: none; stroke: var(--svz-edge-2); stroke-width: 1; opacity: .55; }
+.v-vent { fill: none; stroke: var(--svz-edge-2); stroke-width: 1; }
+.m-online { --mc: var(--svz-state-success); }
+.m-stale { --mc: var(--svz-state-warning); }
+.m-offline { --mc: var(--svz-state-error); }
+.m-unknown { --mc: var(--svz-state-unknown); }
+.m-hub { --mc: var(--svz-ink-2); }
+.m-stale .v-ft { fill: url(#svz-hatch); }
+.m-offline .v-ft, .m-offline .v-fl, .m-offline .v-fr { fill: var(--svz-ground); stroke: var(--svz-ink-2); stroke-opacity: .55; }
+.m-offline .v-lid, .m-offline .v-vent { opacity: .25; }
+.m-unknown .v-ft, .m-unknown .v-fl, .m-unknown .v-fr { fill: none; stroke: var(--svz-state-unknown); stroke-dasharray: 3 3; }
+.m-unknown .v-lid, .m-unknown .v-vent { display: none; }
+.m-sim .v-fl, .m-sim .v-fr { fill: url(#svz-dots); }
+.v-ledf { fill: var(--mc); }
+.v-leds { fill: none; stroke: var(--mc); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.v-ledd { fill: none; stroke: var(--mc); stroke-width: 1.3; stroke-dasharray: 2 1.6; }
+.v-ledt { font-size: 7px; font-weight: 600; fill: var(--mc); text-anchor: middle; }
+.v-mast { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; stroke-linecap: round; stroke-linejoin: round; }
+.v-mast-b { opacity: .38; }
+.v-mast-leg { stroke-width: 1.4; }
+.v-dish { fill: var(--svz-face-top); stroke: var(--svz-ink-2); stroke-width: 1.1; }
+.v-dish-in { fill: var(--svz-face-right); stroke: var(--svz-edge-2); stroke-width: 1; }
+.v-beacon { fill: var(--svz-ink); }
+.v-beacon-ring { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; }
+.v-blip { fill: none; stroke: var(--svz-state-success); stroke-width: 1.2; }
+.v-name { font-size: 11px; font-weight: 500; fill: var(--svz-ink); text-anchor: middle; }
+.v-name-s { font-size: 10px; font-weight: 500; fill: var(--svz-ink); }
+.v-meta { font-size: 10px; fill: var(--svz-ink-2); }
+.v-meta-s { font-size: 10px; fill: var(--mc); }
+.v-simtag rect { fill: var(--svz-ground); stroke: var(--svz-ink-2); stroke-width: 1; stroke-dasharray: 2 2; }
+.v-simtag text { font-size: 7.5px; letter-spacing: .12em; fill: var(--svz-ink-2); font-weight: 500; }
+
+/* tokens, chips, badges */
+.v-tk { stroke: var(--svz-ground); stroke-width: 1.2; stroke-linejoin: round; }
+.k-work { fill: var(--svz-msg-work); }
+.k-question { fill: var(--svz-msg-question); }
+.k-status { fill: var(--svz-msg-status); }
+.v-tkl { font-size: 5.5px; font-weight: 600; fill: var(--svz-ground); text-anchor: middle; }
+.v-ack { fill: var(--svz-ground-2); stroke: var(--svz-state-success); stroke-width: 1.1; }
+.v-ackg { fill: none; stroke: var(--svz-state-success); stroke-width: 1.4; stroke-linecap: round; stroke-linejoin: round; }
+.v-plus rect { fill: var(--svz-ground-2); stroke: var(--svz-ink-2); stroke-width: 1; }
+.v-plus text { font-size: 9px; font-weight: 500; fill: var(--svz-ink); text-anchor: middle; }
+.v-plus.unk rect { stroke-dasharray: 2 1.5; stroke: var(--svz-state-unknown); }
+.v-plus.unk text { fill: var(--svz-state-unknown); }
+.c-lease { --cc: var(--svz-state-running); }
+.c-done { --cc: var(--svz-state-success); }
+.c-fail { --cc: var(--svz-state-error); }
+.v-chip { fill: var(--svz-ground-2); stroke: var(--cc); stroke-width: 1; }
+.c-done .v-chip { fill: color-mix(in oklab, var(--svz-state-success) 18%, var(--svz-ground-2)); }
+.c-fail .v-chip { fill: color-mix(in oklab, var(--svz-state-error) 12%, var(--svz-ground-2)); }
+.v-chipt { font-size: 9.5px; font-weight: 500; fill: var(--svz-ink); }
+.v-chipg { fill: none; stroke: var(--cc); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.v-chipf { fill: var(--cc); }
+.v-crack { fill: none; stroke: var(--cc); stroke-width: 1.2; stroke-linejoin: round; stroke-linecap: round; }
+.v-lead { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; stroke-dasharray: 1 2.5; opacity: .8; }
+
+/* agent */
+.s-idle { --sc: var(--svz-ink-2); }
+.s-busy { --sc: var(--svz-state-running); }
+.s-approval, .s-blocked, .s-stalled { --sc: var(--svz-state-attention); }
+.s-exhausted { --sc: var(--svz-state-warning); }
+.s-failed { --sc: var(--svz-state-error); }
+.s-paused { --sc: var(--svz-ink-2); }
+.s-offline { --sc: var(--svz-ink-2); }
+.s-unknown { --sc: var(--svz-state-unknown); }
+.v-shadow { fill: var(--svz-ink); opacity: .12; }
+.v-ring { fill: none; stroke: var(--sc); stroke-width: 1; stroke-dasharray: 3 2.5; }
+.v-sel { fill: none; stroke: var(--svz-ink); stroke-width: 1.2; }
+.v-body { fill: var(--svz-ground-2); stroke: var(--sc); stroke-width: 1.35; }
+.v-leg { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.35; stroke-linecap: round; stroke-linejoin: round; }
+.v-eye { fill: var(--svz-ink); }
+.v-eyel { fill: none; stroke: var(--svz-ink); stroke-width: 1.2; stroke-linecap: round; stroke-linejoin: round; }
+.v-badge { fill: var(--svz-ground-2); stroke: var(--sc); stroke-width: 1.15; }
+.v-gf { fill: var(--sc); }
+.v-gs { fill: none; stroke: var(--sc); stroke-width: 1.3; stroke-linecap: round; stroke-linejoin: round; }
+.v-gw { stroke-width: 1.9; }
+.v-gt { font-size: 8px; font-weight: 600; fill: var(--sc); text-anchor: middle; }
+.v-mk { fill: var(--svz-ground-2); stroke: var(--svz-ink-2); stroke-width: 1; }
+.v-mk.unk { fill: none; stroke: var(--svz-state-unknown); stroke-dasharray: 2 1.5; }
+.v-mkf { fill: var(--svz-ink); }
+.v-mks { fill: none; stroke: var(--svz-ink); stroke-width: 1.15; stroke-linejoin: round; stroke-linecap: round; }
+.v-mkt { font-size: 6.6px; font-weight: 600; fill: var(--svz-ink); text-anchor: middle; }
+.v-mkm { font-family: var(--svz-font-sans) !important; font-size: 8.5px; font-weight: 600; fill: var(--svz-ink); text-anchor: middle; }
+.v-mkq { font-size: 7.5px; font-weight: 600; fill: var(--svz-state-unknown); text-anchor: middle; }
+.v-clock { fill: var(--svz-ground-2); stroke: var(--svz-ink-2); stroke-width: 1.1; }
+.v-clockh { fill: none; stroke: var(--svz-ink-2); stroke-width: 1.1; stroke-linecap: round; }
+/* failed stands out: red-tinted body, solid red badge, ground-colored cross */
+.s-failed .v-body { fill: color-mix(in oklab, var(--svz-state-error) 16%, var(--svz-ground-2)); stroke-width: 1.6; }
+.s-failed .v-badge { fill: var(--svz-state-error); }
+.s-failed .v-gs { stroke: var(--svz-ground); stroke-width: 1.6; }
+.s-unknown .v-body { fill: none; stroke-dasharray: 2.6 2; }
+.s-unknown .v-badge { stroke-dasharray: 2 1.5; }
+.s-offline .v-body { fill: var(--svz-ground); }
+.s-offline .v-leg { opacity: .6; }
+.a-stale .v-body { fill: url(#svz-hatch-a); stroke-dasharray: 4 2; }
+.a-sub .v-body, .a-sub .v-leg { stroke-width: 1.9; }
+.a-sub .v-badge { stroke-width: 1.6; }
+.a-sub .v-gs { stroke-width: 1.8; }
+.a-sub .v-shadow { opacity: .1; }
+
+/* sheets */
+.c-dot { fill: var(--svz-ink-2); }
+.c-line { fill: none; stroke: var(--svz-ink-2); stroke-width: 1; opacity: .7; }
+.c-t { font-size: 11px; font-weight: 500; fill: var(--svz-ink); }
+.c-s { font-size: 10px; fill: var(--svz-ink-2); }
+.c-end { text-anchor: end; }
+.c-mid { text-anchor: middle; }
+.v-groundline { fill: none; stroke: var(--svz-edge); stroke-width: 1; }
+
+/* enlarged specimens keep thin rules */
+.nss * { vector-effect: non-scaling-stroke; }
+.nss .v-body, .nss .v-leg, .nss .v-badge, .nss .v-gs, .nss .v-mk, .nss .v-mks, .nss .v-sel, .nss .v-eyel, .nss .v-crack, .nss .v-ring, .nss .v-clock, .nss .v-clockh { stroke-width: 1.8px; }
+.nss .v-gw { stroke-width: 3px; }
+.nss .v-tk { stroke-width: 1.5px; }
+
+/* mark-set switching (docs preview) */
+.ms-logo .mk-ascii, .ms-logo .mk-mono, .ms-ascii .mk-logo, .ms-ascii .mk-mono, .ms-mono .mk-logo, .ms-mono .mk-ascii { display: none; }
+
+/* motion */
+@keyframes svz-bob { 0%, 100% { transform: translateY(0) } 50% { transform: translateY(-1.4px) } }
+.svz-motion .v-bob { animation: svz-bob var(--svz-dur-busy) var(--svz-ease-breathe) infinite; }
+.svz-reduced .v-bob { animation: none; }
+@media (prefers-reduced-motion: reduce) { .svz .v-bob { animation: none; } }
+
+/* html furniture */
+.svz .tag { font-family: var(--svz-font-mono); font-size: 10px; letter-spacing: .08em; color: var(--svz-ink-2); border: 1px solid var(--svz-edge-2); border-radius: 2px; padding: 2px 6px; }
+.svz .card { background: var(--svz-ground-2); border: 1px solid var(--svz-edge-2); border-radius: 2px; }
+.svz .kv { display: grid; grid-template-columns: 76px minmax(0, 1fr); column-gap: 12px; row-gap: 7px; font-family: var(--svz-font-mono); font-size: 11px; }
+.svz .kv .k { color: var(--svz-ink-2); }
+.svz .kv .v { color: var(--svz-ink); }
+.svz .eyebrow { font-family: var(--svz-font-mono); font-size: 11px; letter-spacing: .12em; color: var(--svz-ink-2); text-transform: uppercase; }
+.svz .rule { border-top: 1px solid var(--svz-edge); }
+.svz .cap { font-family: var(--svz-font-mono); font-size: 11px; color: var(--svz-ink-2); line-height: 1.5; }
+.svz .lbl { font-family: var(--svz-font-mono); font-size: 12px; color: var(--svz-ink); font-weight: 500; }
+.svz .panel { border: 1px solid var(--svz-edge); border-radius: 2px; }
+.svz .unk { display: inline-flex; align-items: center; gap: 6px; color: var(--svz-state-unknown); }
+.svz .unk b { display: inline-flex; align-items: center; justify-content: center; width: 16px; height: 16px; border: 1px dashed var(--svz-state-unknown); border-radius: 2px; font-weight: 600; font-size: 10px; }
+.svz .st-running { color: var(--svz-state-running); } .svz .st-success { color: var(--svz-state-success); }
+.svz .st-warning { color: var(--svz-state-warning); } .svz .st-attention { color: var(--svz-state-attention); } .svz .st-error { color: var(--svz-state-error); }
+.svz .st-unknown { color: var(--svz-state-unknown); }
+
+</style>
+</helmet>
+<div class="svz {{themeClass}} svz-motion" style="position: relative; width: 1440px; height: 1080px; padding: 48px 56px; display: flex; flex-direction: column; gap: 24px; overflow: hidden">
+<svg width="0" height="0" style="position: absolute; width: 0; height: 0; overflow: hidden" aria-hidden="true"><defs>
+<pattern id="svz-hatch" patternUnits="userSpaceOnUse" width="5" height="5" patternTransform="rotate(-27)"><rect class="v-ft" x="-1" y="-1" width="7" height="7" style="stroke: none"></rect><path d="M0 0 V5" style="stroke: var(--svz-state-warning); stroke-width: 1; opacity: .55"></path></pattern>
+<pattern id="svz-hatch-a" patternUnits="userSpaceOnUse" width="3" height="3" patternTransform="rotate(45)"><rect x="-1" y="-1" width="5" height="5" style="fill: var(--svz-ground-2)"></rect><path d="M0 0 V3" style="stroke: var(--svz-ink-2); stroke-width: .9; opacity: .7"></path></pattern>
+<pattern id="svz-dots" patternUnits="userSpaceOnUse" width="4" height="4"><rect x="0" y="0" width="4" height="4" style="fill: var(--svz-face-left)"></rect><circle cx="2" cy="2" r=".7" style="fill: var(--svz-ink-2); opacity: .6"></circle></pattern>
+</defs></svg>
+<div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 48px">
+<div style="display: flex; flex-direction: column; gap: 10px; max-width: 760px">
+<span class="eyebrow">Primitive 01</span>
+<h1 style="margin: 0; font-size: 40px; line-height: 1.05; font-weight: 600; letter-spacing: -.02em">Machine</h1>
+<p style="margin: 0; font-size: 15px; line-height: 1.55; color: var(--svz-ink-2); text-wrap: pretty">An isometric box on the ground plane. Structure stays neutral; only the state LED, the face texture and the label line carry meaning, and each state pairs its color with a glyph and a texture so it reads without color.</p>
+</div>
+<div class="mono" style="font-size: 12px; line-height: 1.6; color: var(--svz-ink-2); border: 1px solid var(--svz-edge); border-radius: 2px; padding: 10px 14px; white-space: pre">&lt;Machine
+  name="den-tower"
+  form="tower"
+  state="online"
+  simulated={false} /&gt;</div>
+</div>
+<div style="display: flex; gap: 24px">
+<section class="panel" style="padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; flex: none; width: 760px"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px"><span class="eyebrow">Anatomy</span></div><svg width="720" height="330" viewBox="0 0 720 330" role="img" aria-label="Machine anatomy: top face, lid rule, side faces, state LED, label, road port" style="display: block; overflow: visible"><path class="v-road" d="M525.1 178.4 L712.9 152.8"></path><g class="m-online"><polygon class="v-fl" points="324.8,190 440,247.6 440,171.6 324.8,114"></polygon><polygon class="v-fr" points="555.2,190 440,247.6 440,171.6 555.2,114"></polygon><polygon class="v-ft" points="440,56.4 555.2,114 440,171.6 324.8,114"></polygon><path class="v-lid" d="M324.8 125.2 L440 182.8 L555.2 125.2"></path></g><g class="m-online"><circle class="v-ledf" cx="420.8" cy="190.9" r="2.3"></circle></g><g transform="translate(472 118) scale(1.4)"><g class="v-a s-busy"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><g class="v-bob"><path class="v-leg" d="M-3.4 -4 V0 M3.4 -4 V0"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><rect class="v-eye" x="-3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><rect class="v-eye" x="3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><g class="mk-logo" transform="translate(-6.6 -21.6)"><rect class="v-mk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><circle r="3.1" class="v-mks"></circle><circle r="1" class="v-mkf"></circle></g></g><g transform="translate(7.2 -21.2)"><circle class="v-badge" r="5.6"></circle><circle r="2.3" class="v-gf"></circle></g></g></g></g><text class="v-name" x="440" y="266.6">den-tower</text><g class="m-online"><g transform="translate(419.5 277.1)"><circle r="3.2" class="v-ledf"></circle></g><text class="v-meta-s" x="428.5" y="280.6">online</text></g><circle class="c-dot" cx="428" cy="88" r="2.2"></circle><path class="c-line" d="M428 88 L246 62 L240 62"></path><text class="c-t c-end" x="236" y="66">top face</text><text class="c-s c-end" x="236" y="80">--svz-face-top · agents + blip</text><circle class="c-dot" cx="366.4" cy="146" r="2.2"></circle><path class="c-line" d="M366.4 146 L246 120 L240 120"></path><text class="c-t c-end" x="236" y="124">lid rule</text><text class="c-s c-end" x="236" y="138">1px --svz-edge-2</text><circle class="c-dot" cx="346.4" cy="176.8" r="2.2"></circle><path class="c-line" d="M346.4 176.8 L246 176 L240 176"></path><text class="c-t c-end" x="236" y="180">side faces</text><text class="c-s c-end" x="236" y="194">--svz-face-left / -right</text><circle class="c-dot" cx="420.8" cy="190.9" r="2.2"></circle><path class="c-line" d="M420.8 190.9 L246 232 L240 232"></path><text class="c-t c-end" x="236" y="236">state LED</text><text class="c-s c-end" x="236" y="250">online + stale only</text><circle class="c-dot" cx="405" cy="266" r="2.2"></circle><path class="c-line" d="M405 266 L246 290 L240 290"></path><text class="c-t c-end" x="236" y="294">label</text><text class="c-s c-end" x="236" y="308">name 11 · state line 10</text><circle class="c-dot" cx="614.6" cy="166.2" r="2.2"></circle><path class="c-line" d="M614.6 166.2 L630 96 L636 96"></path><text class="c-t" x="640" y="100">road</text><text class="c-s" x="640" y="114">1.2px dashed, toward hub</text><circle class="c-dot" cx="485.6" cy="191.2" r="2.2"></circle><path class="c-line" d="M485.6 191.2 L630 196 L636 196"></path><text class="c-t" x="640" y="200">right face</text><text class="c-s" x="640" y="214">vents on tower form</text></svg></section>
+<section class="panel" style="padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; flex: 1"><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px"><span class="eyebrow">Forms</span></div><div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px 16px"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="157" height="110" viewBox="0 0 157 110" role="img" aria-label="box form" style="display: block; overflow: visible"><g class="m-online"><polygon class="v-fl" points="31.9,84 78,107 78,76.6 31.9,53.6"></polygon><polygon class="v-fr" points="124.1,84 78,107 78,76.6 124.1,53.6"></polygon><polygon class="v-ft" points="78,30.6 124.1,53.6 78,76.6 31.9,53.6"></polygon><path class="v-lid" d="M31.9 58.1 L78 81.1 L124.1 58.1"></path></g><g class="m-online"><circle class="v-ledf" cx="70.3" cy="84.4" r="2.3"></circle></g></svg><span class="lbl" style="margin-top: 6px">box</span><span class="cap">1.44 × 1.44 × 0.95 u · default</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="157" height="110" viewBox="0 0 157 110" role="img" aria-label="tower form" style="display: block; overflow: visible"><g class="m-online"><polygon class="v-fl" points="39.6,84 78,103.2 78,47.2 39.6,28"></polygon><polygon class="v-fr" points="116.4,84 78,103.2 78,47.2 116.4,28"></polygon><polygon class="v-ft" points="78,8.8 116.4,28 78,47.2 39.6,28"></polygon><path class="v-lid" d="M39.6 32.5 L78 51.7 L116.4 32.5"></path><path class="v-vent" d="M107.8 71.5 L95.3 77.8"></path><path class="v-vent" d="M107.8 67.7 L95.3 73.9"></path><path class="v-vent" d="M107.8 63.8 L95.3 70.1"></path></g><g class="m-online"><circle class="v-ledf" cx="70.3" cy="64.6" r="2.3"></circle></g></svg><span class="lbl" style="margin-top: 6px">tower</span><span class="cap">1.2 × 1.2 × 1.75 u · vents</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="157" height="110" viewBox="0 0 157 110" role="img" aria-label="mini form" style="display: block; overflow: visible"><g class="m-online"><polygon class="v-fl" points="38.3,84 78,103.8 78,86.2 38.3,66.4"></polygon><polygon class="v-fr" points="117.7,84 78,103.8 78,86.2 117.7,66.4"></polygon><polygon class="v-ft" points="78,46.6 117.7,66.4 78,86.2 38.3,66.4"></polygon><path class="v-lid" d="M38.3 70.8 L78 90.6 L117.7 70.8"></path></g><g class="m-online"><circle class="v-ledf" cx="70.3" cy="89.1" r="2.3"></circle></g></svg><span class="lbl" style="margin-top: 6px">mini</span><span class="cap">1.24 × 1.24 × 0.55 u</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="157" height="110" viewBox="0 0 157 110" role="img" aria-label="slab form" style="display: block; overflow: visible"><g class="m-online"><polygon class="v-fl" points="29.4,80.8 84.4,108.3 84.4,98.7 29.4,71.2"></polygon><polygon class="v-fr" points="126.6,87.2 84.4,108.3 84.4,98.7 126.6,77.6"></polygon><polygon class="v-ft" points="71.6,50.1 126.6,77.6 84.4,98.7 29.4,71.2"></polygon><path class="v-lid" d="M29.4 73.6 L84.4 101.1 L126.6 80"></path></g><g class="m-online"><circle class="v-ledf" cx="76.7" cy="99.7" r="2.3"></circle></g></svg><span class="lbl" style="margin-top: 6px">slab</span><span class="cap">1.72 × 1.32 × 0.30 u · laptops</span></div><div style="grid-column: span 2"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="330" height="166" viewBox="0 0 330 166" role="img" aria-label="commander hub: plinth, lattice radio mast, dishes, beacon" style="display: block; overflow: visible"><g class="m-hub"><polygon class="v-fl" points="30.4,128 92,158.8 92,149.8 30.4,119"></polygon><polygon class="v-fr" points="153.6,128 92,158.8 92,149.8 153.6,119"></polygon><polygon class="v-ft" points="92,88.2 153.6,119 92,149.8 30.4,119"></polygon></g><g class="m-hub"><polygon class="v-fl" points="48.3,119 92,140.9 92,134.2 48.3,112.3"></polygon><polygon class="v-fr" points="135.7,119 92,140.9 92,134.2 135.7,112.3"></polygon><polygon class="v-ft" points="92,90.5 135.7,112.3 92,134.2 48.3,112.3"></polygon></g><path class="v-mast" d="M71.8 110.6 L71.8 101.1"></path><path class="v-mast v-mast-b" d="M92 103.9 L106.2 100 M108.8 112.3 L92 92.9 M75.2 112.3 L92 92.9 M92 103.9 L77.8 100 M92 92.9 L103.6 87.7 M106.2 100 L92 81.9 M77.8 100 L92 81.9 M92 92.9 L80.4 87.7 M92 81.9 L101.1 75.4 M103.6 87.7 L92 70.8 M80.4 87.7 L92 70.8 M92 81.9 L82.9 75.4 M92 70.8 L98.5 63 M101.1 75.4 L92 59.8 M82.9 75.4 L92 59.8 M92 70.8 L85.5 63 M92 59.8 L95.9 50.7 M98.5 63 L92 48.8 M85.5 63 L92 48.8 M92 59.8 L88.1 50.7"></path><path class="v-mast" d="M92 103.9 L108.8 112.3 L92 120.7 L75.2 112.3 Z M92 92.9 L106.2 100 L92 107.1 L77.8 100 Z M92 81.9 L103.6 87.7 L92 93.5 L80.4 87.7 Z M92 70.8 L101.1 75.4 L92 79.9 L82.9 75.4 Z M92 59.8 L98.5 63 L92 66.3 L85.5 63 Z M92 48.8 L95.9 50.7 L92 52.7 L88.1 50.7 Z"></path><path class="v-mast v-mast-leg" d="M92 103.9 L92 48.8 M108.8 112.3 L95.9 50.7 M92 120.7 L92 52.7 M75.2 112.3 L88.1 50.7"></path><path class="v-mast" d="M108.8 112.3 L92 107.1 M92 120.7 L106.2 100 M92 120.7 L77.8 100 M75.2 112.3 L92 107.1 M106.2 100 L92 93.5 M92 107.1 L103.6 87.7 M92 107.1 L80.4 87.7 M77.8 100 L92 93.5 M103.6 87.7 L92 79.9 M92 93.5 L101.1 75.4 M92 93.5 L82.9 75.4 M80.4 87.7 L92 79.9 M101.1 75.4 L92 66.3 M92 79.9 L98.5 63 M92 79.9 L85.5 63 M82.9 75.4 L92 66.3 M98.5 63 L92 52.7 M92 66.3 L95.9 50.7 M92 66.3 L88.1 50.7 M85.5 63 L92 52.7"></path><g class=""><g transform="translate(97.3 76.5) rotate(75)"><ellipse class="v-dish" cx="0" cy="0" rx="6.7" ry="2.8"></ellipse><ellipse class="v-dish-in" cx="0" cy="0.4" rx="4.2" ry="1.5"></ellipse></g><path class="v-mast" d="M97.3 76.5 L102.8 75"></path><circle class="v-beacon" cx="102.8" cy="75" r="1.2"></circle></g><path class="v-mast" d="M92 50.7 L92 42.3"></path><circle class="v-beacon-ring" cx="92" cy="42.3" r="4.6"></circle><circle class="v-beacon" cx="92" cy="42.3" r="2.2"></circle><g class=""><g transform="translate(71.8 101.1) rotate(-38)"><ellipse class="v-dish" cx="0" cy="0" rx="14" ry="5.9"></ellipse><ellipse class="v-dish-in" cx="0" cy="0.8" rx="8.7" ry="3.1"></ellipse></g><path class="v-mast" d="M71.8 101.1 L64.5 91.7"></path><circle class="v-beacon" cx="64.5" cy="91.7" r="1.3"></circle></g><circle class="c-dot" cx="92" cy="42.3" r="2.2"></circle><path class="c-line" d="M92 42.3 L176 22 L182 22"></path><text class="c-t" x="186" y="26">beacon</text><text class="c-s" x="186" y="40">top of the fleet</text><circle class="c-dot" cx="92" cy="92.2" r="2.2"></circle><path class="c-line" d="M92 92.2 L176 58 L182 58"></path><text class="c-t" x="186" y="62">lattice mast</text><text class="c-s" x="186" y="76">thin rules, see-through</text><circle class="c-dot" cx="71.8" cy="101.1" r="2.2"></circle><path class="c-line" d="M71.8 101.1 L176 94 L182 94"></path><text class="c-t" x="186" y="98">dishes</text><text class="c-s" x="186" y="112">listening to every road</text><circle class="c-dot" cx="92" cy="139.2" r="2.2"></circle><path class="c-line" d="M92 139.2 L176 130 L182 130"></path><text class="c-t" x="186" y="134">stepped plinth</text><text class="c-s" x="186" y="148">roads dock here</text></svg><span class="lbl" style="margin-top: 6px">commander hub</span><span class="cap">2.2 u plinth · 2.2 u mast · ~3 u tall</span></div></div></div><span class="cap">Form is identity only (prop <span style="color: var(--svz-ink)">form</span>). State never changes the silhouette.</span></section>
+</div>
+<section class="panel" style="padding: 18px 20px 20px; display: flex; flex-direction: column; gap: 14px; min-width: 0; "><div style="display: flex; justify-content: space-between; align-items: baseline; gap: 16px"><span class="eyebrow">States</span><span class="cap">each state = color + glyph + texture</span></div><div style="display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 24px"><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="238" height="172" viewBox="0 0 238 172" role="img" aria-label="machine online" style="display: block; overflow: hidden"><path class="v-road" d="M287 108 L166.6 99.4"></path><g class="m-online"><polygon class="v-fl" points="61.4,96 119,124.8 119,86.8 61.4,58"></polygon><polygon class="v-fr" points="176.6,96 119,124.8 119,86.8 176.6,58"></polygon><polygon class="v-ft" points="119,29.2 176.6,58 119,86.8 61.4,58"></polygon><path class="v-lid" d="M61.4 63.6 L119 92.4 L176.6 63.6"></path></g><g class="m-online"><circle class="v-ledf" cx="109.4" cy="96.4" r="2.3"></circle></g><g transform="translate(119 64) scale(1)"><g class="v-a s-busy"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><g class="v-bob"><path class="v-leg" d="M-3.4 -4 V0 M3.4 -4 V0"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><rect class="v-eye" x="-3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><rect class="v-eye" x="3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><g class="mk-logo" transform="translate(-6.6 -21.6)"><rect class="v-mk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><circle r="3.1" class="v-mks"></circle><circle r="1" class="v-mkf"></circle></g></g><g transform="translate(7.2 -21.2)"><circle class="v-badge" r="5.6"></circle><circle r="2.3" class="v-gf"></circle></g></g></g></g><text class="v-name" x="119" y="143.8">online</text><g class="m-online"><g transform="translate(98.5 154.3)"><circle r="3.2" class="v-ledf"></circle></g><text class="v-meta-s" x="107.5" y="157.8">online</text></g></svg><span class="lbl" style="margin-top: 6px">online</span><span class="cap">faces solid · LED filled</span><span class="cap">--svz-state-success</span><span class="cap">road: dashed line</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="238" height="172" viewBox="0 0 238 172" role="img" aria-label="machine stale" style="display: block; overflow: hidden"><path class="v-road r-quiet" d="M287 108 L166.6 99.4"></path><g class="m-stale"><polygon class="v-fl" points="61.4,96 119,124.8 119,86.8 61.4,58"></polygon><polygon class="v-fr" points="176.6,96 119,124.8 119,86.8 176.6,58"></polygon><polygon class="v-ft" points="119,29.2 176.6,58 119,86.8 61.4,58"></polygon><path class="v-lid" d="M61.4 63.6 L119 92.4 L176.6 63.6"></path></g><g class="m-stale"><circle class="v-leds" cx="109.4" cy="96.4" r="2.3"></circle></g><g transform="translate(119 64) scale(1)"><g class="v-a s-busy a-stale"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><g transform="rotate(-7)"><path class="v-leg" d="M-3.4 -4 L-5.6 0 M3.4 -4 L4.6 -1.2"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><path class="v-eyel" d="M-4.2 -11.9 h2.6 M3.4 -11.9 h2.6"></path><g class="mk-logo" transform="translate(-6.6 -21.6)"><rect class="v-mk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><circle r="3.1" class="v-mks"></circle><circle r="1" class="v-mkf"></circle></g></g><g transform="translate(7.2 -21.2)"><circle class="v-badge" r="5.6"></circle><circle r="2.3" class="v-gf"></circle></g></g><g transform="translate(-12.5 -5)"><circle class="v-clock" r="4.6"></circle><path class="v-clockh" d="M0 -2.5 V0 L1.8 1.1"></path></g></g></g><text class="v-name" x="119" y="143.8">stale</text><g class="m-stale"><g transform="translate(86.5 154.3)"><circle r="3.8" class="v-leds"></circle><path class="v-leds" d="M0 -2 V0 L1.5 1"></path></g><text class="v-meta-s" x="95.5" y="157.8">stale · 6m</text></g></svg><span class="lbl" style="margin-top: 6px">stale</span><span class="cap">top face hatched · LED hollow</span><span class="cap">clock glyph · --svz-state-warning</span><span class="cap">road goes dotted; agents freeze</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="238" height="172" viewBox="0 0 238 172" role="img" aria-label="machine offline" style="display: block; overflow: hidden"><path class="v-road r-quiet" d="M287 108 L166.6 99.4"></path><g class="m-offline"><polygon class="v-fl" points="61.4,96 119,124.8 119,86.8 61.4,58"></polygon><polygon class="v-fr" points="176.6,96 119,124.8 119,86.8 176.6,58"></polygon><polygon class="v-ft" points="119,29.2 176.6,58 119,86.8 61.4,58"></polygon><path class="v-lid" d="M61.4 63.6 L119 92.4 L176.6 63.6"></path></g><g transform="translate(119 64) scale(1)"><g class="v-a s-offline"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><path class="v-leg" d="M-6 -1.2 H-2.6 M2.6 -1.2 H6"></path><rect class="v-body" x="-8" y="-16" width="16" height="14" rx="4.5"></rect><path class="v-eyel" d="M-4.2 -9.9 h2.6 M3.4 -9.9 h2.6"></path><g class="mk-logo" transform="translate(-6.6 -19.6)"><rect class="v-mk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><circle r="3.1" class="v-mks"></circle><circle r="1" class="v-mkf"></circle></g></g><g transform="translate(7.2 -19.2)"><circle class="v-badge" r="5.6"></circle><path class="v-gs" d="M-2 -1.8 A2.7 2.7 0 1 0 2 -1.8 M0 -3.3 V-.3"></path></g></g></g><text class="v-name" x="119" y="143.8">offline</text><g class="m-offline"><g transform="translate(80.5 154.3)"><path class="v-leds" d="M-2.2 -2 A3 3 0 1 0 2.2 -2 M0 -3.8 V-.4"></path></g><text class="v-meta-s" x="89.5" y="157.8">offline · 2h</text></g></svg><span class="lbl" style="margin-top: 6px">offline</span><span class="cap">faces hollow, edges dimmed</span><span class="cap">power glyph · --svz-state-error</span><span class="cap">road goes dotted; agents sit</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="238" height="172" viewBox="0 0 238 172" role="img" aria-label="machine unknown" style="display: block; overflow: hidden"><path class="v-road r-quiet" d="M287 108 L166.6 99.4"></path><g class="m-unknown"><polygon class="v-fl" points="61.4,96 119,124.8 119,86.8 61.4,58"></polygon><polygon class="v-fr" points="176.6,96 119,124.8 119,86.8 176.6,58"></polygon><polygon class="v-ft" points="119,29.2 176.6,58 119,86.8 61.4,58"></polygon><path class="v-lid" d="M61.4 63.6 L119 92.4 L176.6 63.6"></path></g><g transform="translate(119 64) scale(1)"><g class="v-a s-unknown"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><path class="v-leg" d="M-3.4 -4 V0 M3.4 -4 V0"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><g class="mk-logo" transform="translate(-6.6 -21.6)"><rect class="v-mk unk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><text class="v-mkq" x="0" y="2.6">?</text></g></g><g transform="translate(7.2 -21.2)"><circle class="v-badge" r="5.6"></circle><text class="v-gt" x="0" y="2.9">?</text></g></g></g><text class="v-name" x="119" y="143.8">unknown</text><g class="m-unknown"><g transform="translate(95.5 154.3)"><circle r="3.8" class="v-ledd"></circle><text class="v-ledt" x="0" y="2.5">?</text></g><text class="v-meta-s" x="104.5" y="157.8">no data</text></g></svg><span class="lbl" style="margin-top: 6px">unknown</span><span class="cap">dashed, hollow, no lid</span><span class="cap">? glyph · --svz-state-unknown</span><span class="cap">never drawn as zero or idle</span></div><div style="display: flex; flex-direction: column; gap: 4px; min-width: 0"><svg width="238" height="172" viewBox="0 0 238 172" role="img" aria-label="machine simulated" style="display: block; overflow: hidden"><path class="v-road" d="M287 108 L166.6 99.4"></path><g class="m-online m-sim"><polygon class="v-fl" points="61.4,96 119,124.8 119,86.8 61.4,58"></polygon><polygon class="v-fr" points="176.6,96 119,124.8 119,86.8 176.6,58"></polygon><polygon class="v-ft" points="119,29.2 176.6,58 119,86.8 61.4,58"></polygon><path class="v-lid" d="M61.4 63.6 L119 92.4 L176.6 63.6"></path></g><g class="m-online m-sim"><circle class="v-ledf" cx="109.4" cy="96.4" r="2.3"></circle></g><g class="v-simtag" transform="translate(57.4 90)"><rect x="-50" y="-6" width="50" height="12" rx="1"></rect><text x="-46" y="2.6">SIMULATED</text></g><g transform="translate(119 64) scale(1)"><g class="v-a s-busy"><ellipse class="v-shadow" cx="0" cy="0" rx="8.5" ry="2.8"></ellipse><g class="v-bob"><path class="v-leg" d="M-3.4 -4 V0 M3.4 -4 V0"></path><rect class="v-body" x="-8" y="-18" width="16" height="14" rx="4.5"></rect><rect class="v-eye" x="-3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><rect class="v-eye" x="3.8" y="-13.6" width="1.8" height="3.4" rx=".9"></rect><g class="mk-logo" transform="translate(-6.6 -21.6)"><rect class="v-mk" x="-5.5" y="-5.5" width="11" height="11" rx="1.5"></rect><g transform="scale(1)"><circle r="3.1" class="v-mks"></circle><circle r="1" class="v-mkf"></circle></g></g><g transform="translate(7.2 -21.2)"><circle class="v-badge" r="5.6"></circle><circle r="2.3" class="v-gf"></circle></g></g></g></g><text class="v-name" x="119" y="143.8">sim-01</text><g class="m-online"><g transform="translate(98.5 154.3)"><circle r="3.2" class="v-ledf"></circle></g><text class="v-meta-s" x="107.5" y="157.8">online</text></g></svg><span class="lbl" style="margin-top: 6px">simulated</span><span class="cap">dotted side faces + tag</span><span class="cap">orthogonal to state:</span><span class="cap">any state can be simulated</span></div></div></section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme": {"editor": "enum", "options": ["dark", "light"], "default": "dark", "section": "Theme"}, "$preview": {"width": 1440, "height": 1080}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const t = this.props.theme ?? 'dark';
+    return { themeClass: t === 'light' ? 'svz-light' : 'svz-dark' };
+  }
+}
+</script>
+</body>
+</html>
