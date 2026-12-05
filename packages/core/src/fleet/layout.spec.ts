@@ -217,7 +217,7 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
       const ms = fs.machines.get(m.id)!;
       label(m.id, m.nameAnchor, ms.label, stale.has(m.id) ? 'stale · 59m' : ms.status);
       if (m.chip) {
-        const ref = fs.agents.get(m.controller!.agentId)!.task!.ref;
+        const ref = fs.agents.get(m.controller!.agentId)?.task?.ref ?? m.chip.taskId;
         const w = 22 + 5.75 * ref.length;
         out.push({ id: `chip-${m.id}`, x0: m.chip.at.sx - w / 2, x1: m.chip.at.sx + w / 2, y0: m.chip.at.sy - 7.5, y1: m.chip.at.sy + 7.5 });
       }
