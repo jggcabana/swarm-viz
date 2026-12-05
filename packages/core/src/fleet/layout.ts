@@ -113,11 +113,17 @@ export interface MachineLayout {
   readonly chip: { readonly taskId: EntityId; readonly at: ScreenPoint } | undefined;
 }
 
+/** Where the hub label sits: SPEC default under the front corner, else beside or above the hub (SVZ-014). */
+export type HubLabelSide = 'below' | 'right' | 'left' | 'above';
+
 export interface HubLayout {
   readonly half: number;
   readonly anchor: ScreenPoint;
   readonly nameAnchor: ScreenPoint;
   readonly stateAnchor: ScreenPoint;
+  /** Side the label block is on; 
+ameAnchor is the centre of the block's name line for that side. */
+  readonly labelSide: HubLabelSide;
   readonly roadCount: number;
 }
 
@@ -199,19 +205,20 @@ interface RingAdjust {
 const SPEC_RING: RingAdjust = { rot: 0, rScale: 1 };
 const RING_SCALES = Array.from({ length: 11 }, (_, i) => 1 + i * 0.05);
 const RING_ROTATIONS = 48;
-/** The rule restores clearance; it never zooms the stage by more than this factor over the SVZ-012 fit. */
-const MAX_ZOOM = 1.03;
 /** Stages narrower than this (px, shorter side) are phone stages: the only ones the clear-label rule adjusts. */
 const PHONE_STAGE = 480;
+/** Hub label sides in preference order: the SPEC position first. */
+const HUB_LABEL_SIDES: readonly HubLabelSide[] = ['below', 'right', 'left', 'above'];
 
 /**
  * SPEC §3 labels last and never covered. On a fitted phone stage (shorter side under 480 px, S < 48, no fixed scale or
- * positions, below the density threshold) the SPEC ring is kept when no glyph body covers a label or chip and no two
- * labels or chips collide. Otherwise ring rotation (one period in 48 steps) and radius multiplier (1 to 1.5) are
- * laid out at the SPEC scales, and a candidate is eligible when it is clash-free, keeps every machine anchor PADDING px
- * inside the stage, and has S in [S0, 1.03 * S0] where S0 is the SPEC ring's S. The eligible layout with the largest S
- * wins (ties go to the earlier candidate: smaller radius, nearer rotation). If none is eligible the SPEC ring stands
- * unchanged. Pure and deterministic; never taken at S >= 48.
+ * positions, below the density threshold) the SPEC ring and label are kept when no glyph body covers a label or chip and
+ * no two labels or chips collide. Otherwise candidates are laid out at the SPEC scales: ring rotation (one period in 48
+ * steps) x radius multiplier (1 to 1.5) x hub label side (below, right, left, above). A candidate is eligible when it is
+ * clash-free, keeps every machine anchor PADDING px inside the stage, keeps the hub label inside the stage, and has
+ * S >= S0 (the SPEC ring's S). The eligible candidate with the smallest S wins; ties go to the earlier one (smaller
+ * radius, nearer rotation, then side order). If none is eligible the SPEC ring and S stand and only the hub label moves,
+ * to the first side where the label itself is clear (else it stays below). Pure and deterministic; never taken at S >= 48.
  */
 export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
   const base = layoutRing(state, view, SPEC_RING);
@@ -224,14 +231,62 @@ export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
     for (let k = 0; k < RING_ROTATIONS; k++) {
       // Nearest to the SPEC angle first: 0, +1, -1, +2, ...
       const step = k === 0 ? 0 : k % 2 === 1 ? (k + 1) / 2 : -k / 2;
-      const l = layoutRing(state, view, { rot: (step * 360) / n / RING_ROTATIONS, rScale });
-      if (l.S < base.S || l.S > base.S * MAX_ZOOM || (best !== undefined && l.S <= best.S)) continue;
-      if (!l.machines.every((m) => m.anchor.sx >= PADDING && m.anchor.sx <= view.width - PADDING)) continue;
-      if (clashes(l, state) === 0) best = l;
+      const ring = layoutRing(state, view, { rot: (step * 360) / n / RING_ROTATIONS, rScale });
+      if (ring.S < base.S || (best !== undefined && ring.S >= best.S)) continue;
+      if (!ring.machines.every((m) => m.anchor.sx >= PADDING && m.anchor.sx <= view.width - PADDING)) continue;
+      for (const side of HUB_LABEL_SIDES) {
+        const l = withHubLabelSide(ring, side);
+        if (l.hub && !inStage(labelBox(l.hub.nameAnchor, 'commander', `hub · ${l.hub.roadCount} roads`), view)) continue;
+        if (clashes(l, state) === 0) {
+          best = l;
+          break;
+        }
+      }
     }
-  return best ?? base;
+  if (best) return best;
+  // No fully clear candidate: keep the SPEC ring and S, and move only the hub label to the first side where it is itself clear.
+  for (const side of HUB_LABEL_SIDES) {
+    const l = withHubLabelSide(base, side);
+    if (l.hub && inStage(labelBox(l.hub.nameAnchor, 'commander', `hub · ${l.hub.roadCount} roads`), view) && clashes(l, state, '#hub') === 0) return l;
+  }
+  return base;
 }
 
+const inStage = (b: Box, v: LayoutView): boolean => b[0] >= 0 && b[1] >= 0 && b[2] <= v.width && b[3] <= v.height;
+
+/** Hub plinth, mast and dishes extents (SPEC §4; geometry/lib.py hub()) as screen boxes at this S. */
+function hubBoxes(S: number, origin: IsoOrigin): Box[] {
+  const P = (x: number, y: number, z: number): ScreenPoint => project(x, y, z, S, origin);
+  const tip = P(0, 0, HUB_HEIGHT);
+  const plinth = CORNERS.flatMap(([dx, dy]) => [P(dx * HUB_HALF, dy * HUB_HALF, 0), P(dx * HUB_HALF, dy * HUB_HALF, 0.32)]);
+  const mastTop = tip.sy - 6;
+  const mastBase = P(0, 0, 0.56).sy;
+  const half = Math.max(0.6 * S, 0.14 * S + 5);
+  const big = P(-0.42, 0.3, 0.9);
+  const small = P(0.12, 0.05, 1.92);
+  return [
+    bounds(plinth),
+    around(tip.sx, (mastTop + mastBase) / 2, half, (mastBase - mastTop) / 2),
+    around(big.sx, big.sy, 0.5 * S, 0.5 * S),
+    around(small.sx + 0.12 * S, small.sy, 0.24 * S, 0.24 * S),
+  ];
+}
+
+/** Same layout with the hub label block on `side` (pure). Right and left sit beside the plinth on the SPEC row, above clears the beacon. */
+function withHubLabelSide(l: FleetLayout, side: HubLabelSide): FleetLayout {
+  const hub = l.hub;
+  if (!hub || side === 'below') return l;
+  const boxes = hubBoxes(l.S, l.origin);
+  const w = labelBox(hub.nameAnchor, 'commander', `hub · ${hub.roadCount} roads`);
+  const half = (w[2] - w[0]) / 2;
+  const name: ScreenPoint =
+    side === 'right'
+      ? { sx: boxes[0]![2] + half, sy: hub.nameAnchor.sy }
+      : side === 'left'
+        ? { sx: boxes[0]![0] - half, sy: hub.nameAnchor.sy }
+        : { sx: hub.nameAnchor.sx, sy: Math.min(...boxes.map((b) => b[1])) - (w[3] - w[1]) + 8 };
+  return { ...l, hub: { ...hub, labelSide: side, nameAnchor: name, stateAnchor: { sx: name.sx, sy: name.sy + STATE_BELOW } } };
+}
 // ---------------------------------------------------------------- label and body clearance
 
 type Box = readonly [x0: number, y0: number, x1: number, y1: number];
@@ -259,25 +314,13 @@ function labelBox(a: ScreenPoint, name: string, stateText: string | undefined): 
  * §6/§7 agent cluster; extents from geometry/lib.py at this S) against another entity's labels and chips. A machine's
  * own chip stands on its lid by design, so same-owner pairs are skipped.
  */
-function clashes(l: FleetLayout, state: FleetState): number {
+function clashes(l: FleetLayout, state: FleetState, only?: string): number {
   const marks: Owned[] = [];
   const bodies: Owned[] = [];
   const P = (x: number, y: number, z: number): ScreenPoint => project(x, y, z, l.S, l.origin);
   if (l.hub) {
     marks.push({ owner: '#hub', box: labelBox(l.hub.nameAnchor, 'commander', `hub · ${l.hub.roadCount} roads`) });
-    const tip = P(0, 0, HUB_HEIGHT);
-    const plinth = CORNERS.flatMap(([dx, dy]) => [P(dx * HUB_HALF, dy * HUB_HALF, 0), P(dx * HUB_HALF, dy * HUB_HALF, 0.32)]);
-    const mastTop = tip.sy - 6;
-    const mastBase = P(0, 0, 0.56).sy;
-    const half = Math.max(0.6 * l.S, 0.14 * l.S + 5);
-    const big = P(-0.42, 0.3, 0.9);
-    const small = P(0.12, 0.05, 1.92);
-    for (const box of [
-      bounds(plinth),
-      around(tip.sx, (mastTop + mastBase) / 2, half, (mastBase - mastTop) / 2),
-      around(big.sx, big.sy, 0.5 * l.S, 0.5 * l.S),
-      around(small.sx + 0.12 * l.S, small.sy, 0.24 * l.S, 0.24 * l.S),
-    ])
+    for (const box of hubBoxes(l.S, l.origin))
       bodies.push({ owner: '#hub', box });
   }
   for (const m of l.machines) {
@@ -301,8 +344,9 @@ function clashes(l: FleetLayout, state: FleetState): number {
   }
   let n = 0;
   for (let i = 0; i < marks.length; i++) {
-    for (let j = i + 1; j < marks.length; j++) if (hit(marks[i]!.box, marks[j]!.box)) n++;
-    for (const b of bodies) if (b.owner !== marks[i]!.owner && hit(b.box, marks[i]!.box)) n++;
+    const a = marks[i]!;
+    for (let j = i + 1; j < marks.length; j++) if ((only === undefined || a.owner === only || marks[j]!.owner === only) && hit(a.box, marks[j]!.box)) n++;
+    if (only === undefined || a.owner === only) for (const b of bodies) if (b.owner !== a.owner && hit(b.box, a.box)) n++;
   }
   return n;
 }
@@ -481,6 +525,7 @@ function layoutRing(state: FleetState, view: LayoutView, adj: RingAdjust): Fleet
       anchor: a,
       nameAnchor: { sx: a.sx, sy: a.sy + NAME_BELOW },
       stateAnchor: { sx: a.sx, sy: a.sy + NAME_BELOW + STATE_BELOW },
+      labelSide: 'below',
       roadCount: roads.length,
     };
   }
