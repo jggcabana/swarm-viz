@@ -1,0 +1,403 @@
+/**
+ * Pure Fleet stage layout (SPEC §3, §5, §6, §7, §9, §10). No DOM, no clock, no randomness.
+ * Numbers come from SPEC.md and geometry/lib.py (FORMS, road_geom, PEND) and geometry/fleet.py (CLUSTER, PLUS_AT).
+ */
+import { COMMANDER_ID } from '../model/types.js';
+import type { AgentState, EntityId, FleetState, MachineForm, MachineState, MessageKind } from '../model/types.js';
+import { project } from './iso.js';
+import type { IsoOrigin, ScreenPoint } from './iso.js';
+
+// ---------------------------------------------------------------- constants
+
+/** Half-width, half-depth, height in u (SPEC §5, lib.py FORMS). */
+export const FORMS: Readonly<Record<MachineForm, readonly [number, number, number]>> = {
+  box: [0.72, 0.72, 0.95],
+  tower: [0.6, 0.6, 1.75],
+  mini: [0.62, 0.62, 0.55],
+  slab: [0.86, 0.66, 0.3],
+};
+
+export const HUB_HALF = 1.1;
+/** Hub plinth + mast height in u (SPEC §4), used for bounds. */
+export const HUB_HEIGHT = 3.06;
+export const MAX_SCALE = 48;
+export const PADDING = 48;
+export const DENSITY_MACHINES = 12;
+export const DENSITY_MACHINE_SCALE = 0.82;
+export const DENSITY_AGENT_SCALE = 0.8;
+export const SUB_SCALE = 0.62;
+export const SUB_CAP = 3;
+export const PENDING_CAP = 2;
+
+/** px at agent scale 1, from the controller's feet (fleet.py). */
+export const CLUSTER: readonly (readonly [number, number])[] = [
+  [-19, -4],
+  [19, -4],
+  [-35, -10],
+];
+export const PLUS_AT: readonly [number, number] = [34, -13];
+/** lib.py PEND. */
+export const PEND: readonly (readonly [number, number])[] = [
+  [-4, 6.5],
+  [5, 6.5],
+];
+export const PEND_PLUS = { dx: 11, dy: 6.5, pad: 10 } as const;
+export const CHIP_ABOVE = 44.5;
+export const NAME_BELOW = 19;
+export const STATE_BELOW = 14;
+
+/** Fixed px reserved around the projected bounds for glyphs and labels that do not scale with S. */
+const EXTRA = { top: 70, bottom: 40, side: 30 } as const;
+
+// ---------------------------------------------------------------- types
+
+export interface LayoutView {
+  readonly width: number;
+  readonly height: number;
+  /** Machines whose data is stale at render time (now - lastSeenAt > staleAfterMs). */
+  readonly staleIds: ReadonlySet<string>;
+  /** Optional: fixed stage scale instead of fitting (storyboards, tests). Additive; not in SPEC. */
+  readonly scale?: number;
+  /** Optional: fixed world positions per machine id (hand-tuned sample fleets). Additive; not in SPEC. */
+  readonly positions?: ReadonlyMap<string, { readonly x: number; readonly y: number }>;
+}
+
+export interface PendingToken {
+  readonly messageId: EntityId;
+  readonly kind: MessageKind;
+  readonly at: ScreenPoint;
+}
+
+export interface AgentPlacement {
+  readonly agentId: EntityId;
+  readonly role: 'controller' | 'sub';
+  /** Feet position, px. */
+  readonly feet: ScreenPoint;
+  /** Agent scale (controller k; sub k * 0.62). */
+  readonly scale: number;
+}
+
+export interface PlusPlacement {
+  readonly at: ScreenPoint;
+  /** Hidden-agent count; null = unknown (+?). */
+  readonly count: number | null;
+}
+
+export interface MachineLayout {
+  readonly id: EntityId;
+  readonly form: MachineForm;
+  /** World position of the footprint centre, u. */
+  readonly x: number;
+  readonly y: number;
+  /** Footprint half-width, half-depth and height after machine scale, u. */
+  readonly w: number;
+  readonly d: number;
+  readonly h: number;
+  readonly machineScale: number;
+  readonly agentScale: number;
+  readonly stale: boolean;
+  /** Road is quiet (stale, offline or unknown). */
+  readonly quiet: boolean;
+  readonly showStateLine: boolean;
+  /** Front-bottom corner (x + w, y + d, 0). */
+  readonly anchor: ScreenPoint;
+  readonly nameAnchor: ScreenPoint;
+  readonly stateAnchor: ScreenPoint;
+  readonly controller: AgentPlacement | undefined;
+  readonly subs: readonly AgentPlacement[];
+  readonly plus: PlusPlacement | undefined;
+  readonly pending: readonly PendingToken[];
+  /** Overflow of pending tokens past the cap. */
+  readonly pendingMore: { readonly count: number; readonly at: ScreenPoint } | undefined;
+  /** Task chip anchor (44.5 px above the controller's feet), when the controller holds a drawn task. */
+  readonly chip: { readonly taskId: EntityId; readonly at: ScreenPoint } | undefined;
+}
+
+export interface HubLayout {
+  readonly half: number;
+  readonly anchor: ScreenPoint;
+  readonly nameAnchor: ScreenPoint;
+  readonly stateAnchor: ScreenPoint;
+  readonly roadCount: number;
+}
+
+export interface RoadLayout {
+  readonly machineId: EntityId;
+  readonly quiet: boolean;
+  /** World endpoints, 0.05 u inside each footprint. */
+  readonly from: { readonly x: number; readonly y: number };
+  readonly to: { readonly x: number; readonly y: number };
+  readonly a: ScreenPoint;
+  readonly b: ScreenPoint;
+}
+
+export type DrawEntry =
+  | { readonly kind: 'road'; readonly machineId: EntityId }
+  | { readonly kind: 'hub' }
+  | { readonly kind: 'machine'; readonly id: EntityId }
+  | { readonly kind: 'agent'; readonly id: EntityId }
+  | { readonly kind: 'pending'; readonly machineId: EntityId };
+
+export type LabelEntry = { readonly kind: 'hub' } | { readonly kind: 'machine'; readonly id: EntityId };
+
+export interface FleetLayout {
+  readonly width: number;
+  readonly height: number;
+  /** Stage scale, px per u. */
+  readonly S: number;
+  readonly origin: IsoOrigin;
+  readonly hub: HubLayout | undefined;
+  readonly machines: readonly MachineLayout[];
+  readonly roads: readonly RoadLayout[];
+  /** Painter's order, far first (SPEC §3). World layer only. */
+  readonly order: readonly DrawEntry[];
+  /** Trailing layers, drawn after `order`: travellers then labels. */
+  readonly layers: readonly ['world', 'travellers', 'labels'];
+  /** Hub and machines, far first; the label layer follows this order. */
+  readonly labelOrder: readonly LabelEntry[];
+}
+
+// ---------------------------------------------------------------- helpers
+
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+const cmp = (a: string, b: string): number => (a < b ? -1 : a > b ? 1 : 0);
+
+/** lib.py road(): ends 0.05 u inside each footprint. The hub is at the origin. */
+function roadEnds(x1: number, y1: number, r0: number, r1: number) {
+  const L = Math.hypot(x1, y1);
+  const ux = x1 / L;
+  const uy = y1 / L;
+  const m = Math.max(Math.abs(ux), Math.abs(uy));
+  const s0 = r0 ? Math.max(0, r0 / m - 0.05) : 0;
+  const s1 = r1 ? Math.max(0, r1 / m - 0.05) : 0;
+  return { from: { x: ux * s0, y: uy * s0 }, to: { x: x1 - ux * s1, y: y1 - uy * s1 } };
+}
+
+interface Proto {
+  m: MachineState;
+  x: number;
+  y: number;
+  w: number;
+  d: number;
+  h: number;
+}
+
+const CORNERS = [
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+] as const;
+
+// ---------------------------------------------------------------- layout
+
+export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
+  const all = [...state.machines.values()].sort((a, b) => cmp(a.id, b.id));
+  const workers = all.filter((m) => m.role !== 'commander');
+  const N = workers.length;
+  let hubPresent = N > 0;
+  if (!hubPresent) {
+    for (const msg of state.messages.values()) {
+      if (msg.from === COMMANDER_ID || msg.to === COMMANDER_ID) {
+        hubPresent = true;
+        break;
+      }
+    }
+  }
+
+  const dense = N >= DENSITY_MACHINES;
+  const ms = dense ? DENSITY_MACHINE_SCALE : 1;
+  const ak = dense ? DENSITY_AGENT_SCALE : 1;
+  const R = clamp(2.2 + 0.65 * N, 6.5, 10);
+
+  const protos: Proto[] = workers.map((m, i) => {
+    const fixed = view.positions?.get(m.id);
+    const ang = ((-30 + (i * 360) / N) * Math.PI) / 180;
+    const [fw, fd, fh] = FORMS[m.form];
+    return {
+      m,
+      x: fixed ? fixed.x : R * Math.cos(ang),
+      y: fixed ? fixed.y : R * Math.sin(ang),
+      w: fw * ms,
+      d: fd * ms,
+      h: fh * ms,
+    };
+  });
+
+  // Bounds at S = 1, origin 0.
+  const O0: IsoOrigin = { x: 0, y: 0 };
+  let minX = Infinity;
+  let maxX = -Infinity;
+  let minY = Infinity;
+  let maxY = -Infinity;
+  const grow = (p: ScreenPoint): void => {
+    minX = Math.min(minX, p.sx);
+    maxX = Math.max(maxX, p.sx);
+    minY = Math.min(minY, p.sy);
+    maxY = Math.max(maxY, p.sy);
+  };
+  if (hubPresent) {
+    for (const [dx, dy] of CORNERS) grow(project(dx * HUB_HALF, dy * HUB_HALF, 0, 1, O0));
+    grow(project(0, 0, HUB_HEIGHT, 1, O0));
+  }
+  for (const p of protos) {
+    for (const [dx, dy] of CORNERS) {
+      grow(project(p.x + dx * p.w, p.y + dy * p.d, 0, 1, O0));
+      grow(project(p.x + dx * p.w, p.y + dy * p.d, p.h, 1, O0));
+    }
+  }
+  const has = Number.isFinite(minX);
+  const wu = has ? maxX - minX : 0;
+  const hu = has ? maxY - minY : 0;
+
+  let S: number;
+  if (view.scale !== undefined) {
+    S = view.scale;
+  } else if (!has) {
+    S = MAX_SCALE;
+  } else {
+    const fitW = (view.width - 2 * PADDING - 2 * EXTRA.side) / wu;
+    const fitH = (view.height - 2 * PADDING - EXTRA.top - EXTRA.bottom) / hu;
+    S = clamp(Math.min(MAX_SCALE, fitW, fitH), 1, MAX_SCALE);
+  }
+  const cx = has ? (minX + maxX) / 2 : 0;
+  const originX = view.width / 2 - cx * S;
+  const contentTop = (view.height - (hu * S + EXTRA.top + EXTRA.bottom)) / 2 + EXTRA.top;
+  const originY = has ? contentTop - minY * S : view.height / 2;
+  const origin: IsoOrigin = { x: originX, y: originY };
+  const P = (x: number, y: number, z = 0): ScreenPoint => project(x, y, z, S, origin);
+
+  // Pending (unacked) messages by receiving machine, oldest first.
+  const pendingBy = new Map<EntityId, { id: EntityId; kind: MessageKind; sentAt: number }[]>();
+  for (const msg of state.messages.values()) {
+    if (msg.acked || !state.machines.has(msg.to)) continue;
+    const list = pendingBy.get(msg.to) ?? [];
+    list.push({ id: msg.id, kind: msg.kind, sentAt: msg.sentAt });
+    pendingBy.set(msg.to, list);
+  }
+
+  const machines: MachineLayout[] = protos.map(({ m, x, y, w, d, h }) => {
+    const stale = view.staleIds.has(m.id);
+    const quiet = stale || m.status !== 'online';
+    const anchor = P(x + w, y + d, 0);
+    const feet = P(x + 0.16, y + 0.16, h);
+    const firstId = m.agentIds[0];
+    const ctrlAgent: AgentState | undefined = firstId !== undefined ? state.agents.get(firstId) : undefined;
+
+    let controller: AgentPlacement | undefined;
+    const subs: AgentPlacement[] = [];
+    let plus: PlusPlacement | undefined;
+    let chip: MachineLayout['chip'];
+    if (ctrlAgent) {
+      controller = { agentId: ctrlAgent.id, role: 'controller', feet, scale: ak };
+      const members = [...ctrlAgent.childIds, ...m.agentIds.slice(1)];
+      members.slice(0, SUB_CAP).forEach((id, i) => {
+        const [ox, oy] = CLUSTER[i] as readonly [number, number];
+        subs.push({
+          agentId: id,
+          role: 'sub',
+          feet: { sx: feet.sx + ox * ak, sy: feet.sy + oy * ak },
+          scale: ak * SUB_SCALE,
+        });
+      });
+      const reported = ctrlAgent.activeSubAgents;
+      const total = Math.max(members.length, reported ?? 0);
+      const at = { sx: feet.sx + PLUS_AT[0] * ak, sy: feet.sy + PLUS_AT[1] * ak };
+      if (total > SUB_CAP) plus = { at, count: total - SUB_CAP };
+      else if (reported === undefined) plus = { at, count: null };
+      const task = ctrlAgent.task;
+      if (task && task.status !== 'queued') {
+        chip = { taskId: task.id, at: { sx: feet.sx, sy: feet.sy - CHIP_ABOVE * ak } };
+      }
+    }
+
+    const pend = (pendingBy.get(m.id) ?? []).sort((a, b) => a.sentAt - b.sentAt || cmp(a.id, b.id));
+    const pending: PendingToken[] = pend.slice(0, PENDING_CAP).map((t, i) => {
+      const [ox, oy] = PEND[i] as readonly [number, number];
+      return { messageId: t.id, kind: t.kind, at: { sx: feet.sx + ox * ak, sy: feet.sy + oy * ak } };
+    });
+    const extra = pend.length - PENDING_CAP;
+    const pendingMore =
+      extra > 0
+        ? { count: extra, at: { sx: feet.sx + PEND_PLUS.dx * ak + PEND_PLUS.pad, sy: feet.sy + PEND_PLUS.dy * ak } }
+        : undefined;
+
+    return {
+      id: m.id,
+      form: m.form,
+      x,
+      y,
+      w,
+      d,
+      h,
+      machineScale: ms,
+      agentScale: ak,
+      stale,
+      quiet,
+      showStateLine: !(dense && m.status === 'online' && !stale),
+      anchor,
+      nameAnchor: { sx: anchor.sx, sy: anchor.sy + NAME_BELOW },
+      stateAnchor: { sx: anchor.sx, sy: anchor.sy + NAME_BELOW + STATE_BELOW },
+      controller,
+      subs,
+      plus,
+      pending,
+      pendingMore,
+      chip,
+    };
+  });
+
+  const roads: RoadLayout[] = hubPresent
+    ? machines.map((ml) => {
+        const e = roadEnds(ml.x, ml.y, HUB_HALF, ml.w);
+        return { machineId: ml.id, quiet: ml.quiet, ...e, a: P(e.from.x, e.from.y), b: P(e.to.x, e.to.y) };
+      })
+    : [];
+
+  let hub: HubLayout | undefined;
+  if (hubPresent) {
+    const a = P(HUB_HALF, HUB_HALF, 0);
+    hub = {
+      half: HUB_HALF,
+      anchor: a,
+      nameAnchor: { sx: a.sx, sy: a.sy + NAME_BELOW },
+      stateAnchor: { sx: a.sx, sy: a.sy + NAME_BELOW + STATE_BELOW },
+      roadCount: roads.length,
+    };
+  }
+
+  // Painter's order: far first by x + y; roads under everything.
+  interface Node {
+    key: number;
+    id: string;
+    entries: DrawEntry[];
+    label: LabelEntry;
+  }
+  const nodes: Node[] = machines.map((ml) => {
+    const entries: DrawEntry[] = [{ kind: 'machine', id: ml.id }];
+    if (ml.controller) entries.push({ kind: 'agent', id: ml.controller.agentId });
+    for (const s of ml.subs) entries.push({ kind: 'agent', id: s.agentId });
+    if (ml.pending.length > 0) entries.push({ kind: 'pending', machineId: ml.id });
+    return { key: ml.x + ml.y, id: ml.id, entries, label: { kind: 'machine', id: ml.id } };
+  });
+  if (hub) nodes.push({ key: 0, id: '\u0000hub', entries: [{ kind: 'hub' }], label: { kind: 'hub' } });
+  nodes.sort((a, b) => a.key - b.key || cmp(a.id, b.id));
+
+  const order: DrawEntry[] = [
+    ...roads.map((r): DrawEntry => ({ kind: 'road', machineId: r.machineId })),
+    ...nodes.flatMap((n) => n.entries),
+  ];
+
+  return {
+    width: view.width,
+    height: view.height,
+    S,
+    origin,
+    hub,
+    machines,
+    roads,
+    order,
+    layers: ['world', 'travellers', 'labels'],
+    labelOrder: nodes.map((n) => n.label),
+  };
+}
