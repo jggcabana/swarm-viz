@@ -121,8 +121,7 @@ export interface HubLayout {
   readonly anchor: ScreenPoint;
   readonly nameAnchor: ScreenPoint;
   readonly stateAnchor: ScreenPoint;
-  /** Side the label block is on; 
-ameAnchor is the centre of the block's name line for that side. */
+  /** Side the label block is on; `nameAnchor` is the centre of the block's name line for that side. */
   readonly labelSide: HubLabelSide;
   readonly roadCount: number;
 }
