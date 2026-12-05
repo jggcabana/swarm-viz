@@ -15,6 +15,7 @@ import type {
   VizHandle,
   VizOptions,
 } from '@swarmviz/core';
+import { ElementBase } from '../declarative/elements.js';
 import { MACHINE_ATTRIBUTES, AGENT_ATTRIBUTES, isDeclarativeMutation, readFleetData } from '../declarative/read.js';
 
 export type SvzFleetOptions = VizOptions & FleetOptions;
@@ -47,7 +48,7 @@ export function optionsFromAttributes(el: Element): SvzFleetOptions {
   return out;
 }
 
-export class SvzFleetElement extends HTMLElement {
+export class SvzFleetElement extends ElementBase {
   static readonly observedAttributes: readonly string[] = OPTION_ATTRIBUTES;
 
   #data: FleetData | undefined;

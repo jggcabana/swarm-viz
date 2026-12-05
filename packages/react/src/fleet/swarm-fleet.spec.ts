@@ -94,6 +94,26 @@ describe('<SwarmFleet>', () => {
     expect((container.firstElementChild as HTMLElement).getAttribute('data-motion')).toBe('reduced');
   });
 
+  it('reverts an option that disappears from options', () => {
+    render(createElement(SwarmFleet, { data: DATA, options: { motion: 'off' } }));
+    const host = container.firstElementChild as HTMLElement;
+    expect(host.getAttribute('data-motion')).toBe('off');
+    render(createElement(SwarmFleet, { data: DATA, options: {} }));
+    expect(host.getAttribute('data-motion')).not.toBe('off');
+    render(createElement(SwarmFleet, { data: DATA, options: { motion: 'off' } }));
+    render(createElement(SwarmFleet, { data: DATA }));
+    expect(host.getAttribute('data-motion')).not.toBe('off');
+  });
+
+  it('handle dispose is idempotent with unmount cleanup', () => {
+    const ref = createRef<VizHandle<object>>();
+    render(createElement(SwarmFleet, { data: DATA, ref }));
+    act(() => ref.current?.dispose());
+    act(() => root.unmount());
+    expect(made[0]!.dispose).toHaveBeenCalledTimes(1);
+    root = createRoot(container);
+  });
+
   it('calls the latest onSelect and onHover from the scene', () => {
     const first = vi.fn();
     const second = vi.fn();

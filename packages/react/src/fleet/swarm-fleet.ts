@@ -76,8 +76,10 @@ export const SwarmFleet = forwardRef<VizHandle<FleetOptions>, SwarmFleetProps>(f
     appliedData.current = initial;
     viz.setData(initial ?? EMPTY);
     return () => {
+      // Already disposed through the handle: nothing to do (no double dispose).
+      if (vizRef.current !== viz) return;
+      vizRef.current = null;
       viz.dispose();
-      if (vizRef.current === viz) vizRef.current = null;
     };
   }, []);
 
@@ -89,8 +91,11 @@ export const SwarmFleet = forwardRef<VizHandle<FleetOptions>, SwarmFleetProps>(f
 
   useEffect(() => {
     if (shallowEqual(options, appliedOptions.current)) return;
+    const previous = appliedOptions.current;
     appliedOptions.current = options;
     const patch: Record<string, unknown> = { ...options, ...callbacks.current };
+    // A key that was applied and is now gone reverts to its default (same as the element).
+    for (const k of Object.keys(previous ?? {})) if (!(k in patch)) patch[k] = undefined;
     vizRef.current?.setOptions(patch as Partial<SwarmFleetOptions>);
   }, [options]);
 
@@ -105,7 +110,11 @@ export const SwarmFleet = forwardRef<VizHandle<FleetOptions>, SwarmFleetProps>(f
       get state(): FleetState {
         return vizRef.current?.state ?? normalize(EMPTY);
       },
-      dispose: () => vizRef.current?.dispose(),
+      dispose: () => {
+        const viz = vizRef.current;
+        vizRef.current = null;
+        viz?.dispose();
+      },
     }),
     [],
   );
