@@ -102,4 +102,3 @@ export const HERO: FleetData = {
 export function cellFleet(machine: Omit<MachineData, 'id'>): FleetData {
   return { asOf: iso(NOW), source: SYNTHETIC_LABEL, synthetic: true, machines: [{ id: 'cell', ...machine }] };
 }
-
