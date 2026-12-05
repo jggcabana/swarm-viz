@@ -151,7 +151,7 @@ describe('declarative children', () => {
       ],
     });
     expect(composeFleetData(null)).toBeUndefined();
-    expect(composeFleetData(createElement(SwarmMachine, { id: 'x', label: undefined }))).toEqual({ machines: [{ id: 'x' }] });
+    expect(composeFleetData(createElement(SwarmMachine, { id: 'x', label: undefined } as never))).toEqual({ machines: [{ id: 'x' }] });
   });
 
   it('renders state from children and updates on prop changes without re-applying equal data', () => {
@@ -188,7 +188,7 @@ describe('SSR', () => {
       expect(html).toContain('role="group"');
       expect(html).toContain('width:100%');
       expect(html).not.toContain('<svg');
-      expect(html).toContain('Alpha');
+      expect(html).toContain('aria-label="Fleet: 1 machine');
     } finally {
       vi.unstubAllGlobals();
     }
