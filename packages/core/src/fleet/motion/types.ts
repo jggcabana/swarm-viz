@@ -70,7 +70,11 @@ export type MotionSprite =
       scale: number;
       opacity: number;
     }
-  /** Task chip in flight or changing state (SPEC §10, §12.4). `at` is the chip's leader foot. */
+  /**
+   * Task chip in flight or changing state (SPEC §10, §12.4). `at` is the chip
+   * position, as the layout's chip anchor; the scene draws the dotted leader
+   * from `at` down to the controller's feet.
+   */
   | {
       kind: 'chip';
       agentId: EntityId;

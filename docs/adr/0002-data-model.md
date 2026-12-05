@@ -30,3 +30,4 @@ The public model is the nested `FleetData` (ISO 8601 times); state is a normaliz
 - `heartbeat` sets `lastSeenAt = max(lastSeenAt, at)`, matching the `asOf` rule; an out-of-order beat never makes a live machine look stale.
 - `agent-status` replaces `statusLabel`; an absent label clears it.
 - Rejected: leaving task events unfenced (a late failure from a superseded attempt would land on the new holder).
+- Ordering: every event except `heartbeat`'s `lastSeenAt` is applied in arrival order, which hosts must keep causal (the relay adapter does, by stream sequence). A late heartbeat still sets status `online`; staleness, not status, is the guard against old beats.
