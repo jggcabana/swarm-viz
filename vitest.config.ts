@@ -13,6 +13,22 @@ export default defineConfig({
       },
       {
         test: {
+          name: 'elements',
+          root: 'packages/elements',
+          environment: 'jsdom',
+          include: ['src/**/*.spec.ts'],
+        },
+      },
+      {
+        test: {
+          name: 'react',
+          root: 'packages/react',
+          environment: 'jsdom',
+          include: ['src/**/*.spec.ts'],
+        },
+      },
+      {
+        test: {
           name: 'relay',
           root: 'packages/relay',
           environment: 'node',
