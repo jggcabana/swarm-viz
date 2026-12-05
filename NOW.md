@@ -2,7 +2,7 @@
 updated: 2026-12-06   by: commander
 assignment: none
 branch: main
-state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (SVZ-005, SVZ-006, SVZ-007). SVZ-008 and SVZ-011 merged. SVZ-010 RELAY-LOAD in review. Next: SVZ-009 SHOWCASE (after SVZ-010), then DCK-031. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
+state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (SVZ-005, SVZ-006, SVZ-007). SVZ-008, SVZ-010 and SVZ-011 merged. SVZ-009 SHOWCASE implementing; DCK-031 after it. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
 
 ## Next (in order)
 
@@ -29,6 +29,10 @@ state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-010 RELAY-LOAD merged.** Reviewer ACCEPT, no required fixes. Heartbeat load nests sub-agents under their controller (verbatim runtime and state text; status only on an exact AgentStatus word, so relay 'running' stays unknown), sets `activeSubAgents`, removes sub-agents absent from the next load, and a load-less heartbeat changes nothing. Sub-agent chips never duplicate another holder's chip (exclusive leases), so in fleet.json seq 14 pan-101 stays on the controller. Diff 210 vs 350.
+  - Follow-up (P3, queued for a later relay brief): a sub-agent switching to a different task gets `agent-upsert` rather than `lease`, and an ineligible new task leaves the old chip shown; specs missing for reset, promotion off a sub-agent, and requeue/reassign ending sub chips.
+- **2026-12-06: SVZ-009 may write the showcase's own lockfile entries** (brief amended, fab5b70); root dependencies stay commander-owned.
 
 - **2026-12-06: SVZ-008 WRAPPERS merged** after one small rework (reviewer REWORK, then ACCEPT). `<svz-fleet>` with declarative `<svz-machine>`/`<svz-agent>` (no shadow DOM; adds the `svz` theme scope only if absent; one batched MutationObserver) and React `SwarmFleet`/`SwarmMachine`/`SwarmAgent` on `createViz` directly (StrictMode-safe, SSR-safe). Fixes: removed React options revert like the element's; importing `@swarmviz/elements` in Node no longer throws (`HTMLElement` guard); the React handle's dispose is idempotent. Barrels export `./fleet/index.js` in both packages. Commit 4011278 alone did not typecheck (React deps arrived in b1745e4); noted in the merge. Diff 1068 vs 700 (1.52x), about half specs.
 
