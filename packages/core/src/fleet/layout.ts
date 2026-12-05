@@ -256,13 +256,16 @@ export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
   } else if (!has) {
     S = MAX_SCALE;
   } else {
-    const fitW = (view.width - 2 * PADDING - 2 * EXTRA.side) / wu;
-    const fitH = (view.height - 2 * PADDING - EXTRA.top - EXTRA.bottom) / hu;
+    // Padding and label margins are desktop px at S = MAX_SCALE and shrink in proportion below it, so
+    // S * (units + margin units) = viewport. At S = 48 this equals the fixed-px fit.
+    const fitW = view.width / (wu + (2 * PADDING + 2 * EXTRA.side) / MAX_SCALE);
+    const fitH = view.height / (hu + (2 * PADDING + EXTRA.top + EXTRA.bottom) / MAX_SCALE);
     S = clamp(Math.min(MAX_SCALE, fitW, fitH), 1, MAX_SCALE);
   }
   const cx = has ? (minX + maxX) / 2 : 0;
   const originX = view.width / 2 - cx * S;
-  const contentTop = (view.height - (hu * S + EXTRA.top + EXTRA.bottom)) / 2 + EXTRA.top;
+  const mScale = Math.min(1, S / MAX_SCALE);
+  const contentTop = (view.height - (hu * S + (EXTRA.top + EXTRA.bottom) * mScale)) / 2 + EXTRA.top * mScale;
   const originY = has ? contentTop - minY * S : view.height / 2;
   const origin: IsoOrigin = { x: originX, y: originY };
   const P = (x: number, y: number, z = 0): ScreenPoint => project(x, y, z, S, origin);

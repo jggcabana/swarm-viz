@@ -176,3 +176,62 @@ describe('layoutFleet: ring, fit, density, hub', () => {
     expect(layoutFleet(many(7), view)).toEqual(layoutFleet(many(7), view));
   });
 });
+
+describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () => {
+  const ring = (n: number) =>
+    state(
+      Array.from({ length: n }, (_, i) => machine(`m${i}`, (['box', 'tower', 'mini', 'slab'] as const)[i % 4]!, [`c${i}`])),
+      Array.from({ length: n }, (_, i) => agent(`c${i}`, `m${i}`, 'busy', { task: { id: `t${i}`, ref: 'PAN-101', status: 'running' } })),
+    );
+  const fit = (w: number, h: number) => ({ width: w, height: h, staleIds: new Set<string>() });
+
+  it('fits the three-machine ring near the SPEC phone scale at 390 and keeps 48 at 1440', () => {
+    expect(layoutFleet(ring(3), fit(390, 844)).S).toBeGreaterThanOrEqual(17);
+    expect(layoutFleet(ring(3), fit(1440, 900)).S).toBe(48);
+  });
+
+  interface Box {
+    id: string;
+    x0: number;
+    y0: number;
+    x1: number;
+    y1: number;
+  }
+  const boxes = (l: FleetLayout): Box[] => {
+    const out: Box[] = [];
+    const label = (id: string, a: { sx: number; sy: number }, name: string, st: string): void => {
+      const w = Math.max(name.length * 6.6, st.length * 6 + 12);
+      out.push({ id, x0: a.sx - w / 2, x1: a.sx + w / 2, y0: a.sy - 8, y1: a.sy + 14 + 5 });
+    };
+    if (l.hub) label('hub', l.hub.nameAnchor, 'commander', 'hub · 3 roads');
+    for (const m of l.machines) {
+      label(m.id, m.nameAnchor, m.id, 'online');
+      if (m.chip) {
+        const w = 22 + 5.75 * 7;
+        out.push({ id: `chip-${m.id}`, x0: m.chip.at.sx - w / 2, x1: m.chip.at.sx + w / 2, y0: m.chip.at.sy - 7.5, y1: m.chip.at.sy + 7.5 });
+      }
+    }
+    return out;
+  };
+  const overlaps = (bs: Box[]): string[] => {
+    const hits: string[] = [];
+    for (let i = 0; i < bs.length; i++)
+      for (let j = i + 1; j < bs.length; j++) {
+        const a = bs[i]!;
+        const b = bs[j]!;
+        if (a.x0 < b.x1 && b.x0 < a.x1 && a.y0 < b.y1 && b.y0 < a.y1) hits.push(`${a.id}~${b.id}`);
+      }
+    return hits;
+  };
+
+  it('no label or chip overlaps another: SPEC desktop fixture at 1440', () => {
+    expect(overlaps(boxes(layoutFleet(sampleFleet(), desktop)))).toEqual([]);
+  });
+  it('no label or chip overlaps another: SPEC phone fixture at 390', () => {
+    expect(overlaps(boxes(layoutFleet(sampleFleet(), phone)))).toEqual([]);
+  });
+  it('no label or chip overlaps another: ring fit at 1440 and 390', () => {
+    expect(overlaps(boxes(layoutFleet(ring(3), fit(1440, 900))))).toEqual([]);
+    expect(overlaps(boxes(layoutFleet(ring(3), fit(390, 844))))).toEqual([]);
+  });
+});
