@@ -36,7 +36,7 @@ export function planAck(
   const slides = nextId !== undefined && nextFrom !== null && nextTo !== null;
   const nextMsg = nextId !== undefined ? before.messages.get(nextId) : undefined;
 
-  // SPEC ง12.2: with more than the cap pending, the first "+N" token slides into slot 1 as slot 0's neighbour slides in.
+  // SPEC ยง12.2: with more than the cap pending, the first "+N" token slides into slot 1 as slot 0's neighbour slides in.
   const overId = idx === 0 && slides && ids.length > PENDING_CAP ? ids[PENDING_CAP] : undefined;
   const overMsg = overId !== undefined ? before.messages.get(overId) : undefined;
   const feet = overId !== undefined ? a.controllerFeet(msg.to) : null;

@@ -71,6 +71,12 @@ export function leaseText(expiresAt: number | undefined, now: number): string | 
   return `lease ${m < 60 ? `${m}m` : `${Math.floor(m / 60)}h ${m % 60}m`} left`;
 }
 
+/** The role word when the source gave none: structure only, never the agent's own label. */
+function structuralRole(a: AgentState, isController: boolean): string {
+  if (a.depth > 0) return 'sub-agent';
+  return isController ? 'controller' : 'agent';
+}
+
 function subLine(a: AgentState, state: FleetState): string {
   if (a.depth > 0) return `sub-agent of ${state.agents.get(a.parentId ?? '')?.label ?? a.parentId ?? 'unknown'}`;
   const kids = a.childIds.map((id) => state.agents.get(id)).filter((x): x is AgentState => x !== undefined);
@@ -117,7 +123,7 @@ export function renderCard(overlay: HTMLElement, target: { id: string; compact: 
   );
   const head = el('div', 'svz-card-head');
   const titles = el('div', 'svz-card-titles');
-  titles.append(el('div', 'svz-card-title', `${machine?.label ?? a.machineId} / ${a.roleLabel ?? a.label}`));
+  titles.append(el('div', 'svz-card-title', `${machine?.label ?? a.machineId} / ${a.roleLabel ?? structuralRole(a, isCtl)}`));
   if (!target.compact) titles.append(el('div', 'svz-card-sub', subLine(a, env.state)));
   head.append(...(isCtl && !target.compact ? [markBox(markTile(a.provider, set, env.opts.renderMark?.(a.provider, set) ?? null))] : []), titles);
   if (!target.compact) head.append(pill);
@@ -154,6 +160,7 @@ export function renderCard(overlay: HTMLElement, target: { id: string; compact: 
     }
     const usage = el('span', 'svz-card-v');
     usage.append(bar, pct === undefined ? unknown() : document.createTextNode(`${Math.round(pct)}%`));
+    if (a.usage?.simulated === true) usage.append(document.createTextNode(' · simulated'));
     grid.append(el('span', 'svz-card-k', 'usage'), usage);
     card.append(grid);
   }

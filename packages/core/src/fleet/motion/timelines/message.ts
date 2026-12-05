@@ -147,7 +147,7 @@ function walk(
           }
           if (s.kind !== 'drop') add(at);
         } else {
-          // SPEC ง6: on the return leg the trail retracts; only the way still to walk home stays drawn.
+          // SPEC ยง6: on the return leg the trail retracts; only the way still to walk home stays drawn.
           add(at);
           for (let k = i; k < segs.length; k++) {
             const q = segs[k] as Seg;
