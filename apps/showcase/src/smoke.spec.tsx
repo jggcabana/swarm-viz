@@ -1,0 +1,73 @@
+import { act, StrictMode } from 'react';
+import type { ReactElement } from 'react';
+import { createRoot } from 'react-dom/client';
+import { afterEach, describe, expect, it } from 'vitest';
+import { App, PAGES } from './App';
+import { AgentPage } from './pages/AgentPage';
+import { FleetPage } from './pages/FleetPage';
+import { MachinePage } from './pages/MachinePage';
+import { AccessibilityPage, MotionPage, OverviewPage, RelayPage, ThemingPage } from './pages/OtherPages';
+import { AGENT_STATUSES, MACHINE_STATES } from './data/synthetic';
+
+(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+
+let unmount: (() => void) | undefined;
+afterEach(() => {
+  act(() => unmount?.());
+  unmount = undefined;
+  document.body.innerHTML = '';
+});
+
+function mount(el: ReactElement): HTMLElement {
+  const host = document.createElement('div');
+  document.body.append(host);
+  const root = createRoot(host);
+  act(() => root.render(<StrictMode>{el}</StrictMode>));
+  unmount = () => root.unmount();
+  return host;
+}
+
+const noop = () => undefined;
+const cases: [string, () => ReactElement][] = [
+  ['overview', () => <OverviewPage go={noop} />],
+  ['fleet', () => <FleetPage theme="dark" onTheme={noop} />],
+  ['machine', () => <MachinePage />],
+  ['agent', () => <AgentPage />],
+  ['motion', () => <MotionPage theme="dark" onTheme={noop} />],
+  ['theming', () => <ThemingPage theme="dark" />],
+  ['accessibility', () => <AccessibilityPage />],
+  ['relay', () => <RelayPage />],
+];
+
+describe('showcase pages', () => {
+  it.each(cases)('mounts %s with an honest label on every stage', (_name, make) => {
+    const host = mount(make());
+    expect(host.querySelector('h1')).not.toBeNull();
+    for (const label of host.querySelectorAll('[data-testid="stage-label"]')) {
+      expect(label.textContent).toMatch(/^(synthetic|Recorded Relay run)/);
+    }
+    expect(host.textContent).not.toMatch(/SAMPLE DATA/);
+  });
+
+  it('covers every page in the nav', () => {
+    expect(PAGES).toHaveLength(cases.length);
+    const host = mount(<App />);
+    expect(host.querySelectorAll('nav a')).toHaveLength(PAGES.length);
+  });
+
+  it('machine and agent pages show each state with its text, in both themes', () => {
+    const m = mount(<MachinePage />);
+    for (const s of MACHINE_STATES) expect(m.textContent).toContain(s);
+    expect(m.querySelectorAll('.svz-dark').length).toBeGreaterThan(0);
+    expect(m.querySelectorAll('.svz-light').length).toBeGreaterThan(0);
+    act(() => unmount?.());
+    const a = mount(<AgentPage />);
+    for (const s of AGENT_STATUSES) expect(a.textContent).toContain(s);
+  });
+
+  it('relay page labels the recording and shows the replay clock', () => {
+    const host = mount(<RelayPage />);
+    expect(host.querySelector('[data-testid="stage-label"]')?.textContent).toMatch(/^Recorded Relay run/);
+    expect(host.querySelector('[data-testid="replay-clock"]')?.textContent).toMatch(/replay clock/);
+  });
+});

@@ -1,0 +1,15 @@
+@import 'tailwindcss';
+@import '@swarmviz/core/tokens.css';
+@import '@swarmviz/core/styles.css';
+
+html,
+body {
+  margin: 0;
+  background: var(--svz-ground, #0e1216);
+}
+.svz {
+  font-family: var(--svz-font-sans);
+}
+.mono {
+  font-family: var(--svz-font-mono);
+}

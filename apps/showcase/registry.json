@@ -1,0 +1,15 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "swarmviz",
+  "homepage": "https://github.com/jggcabana/swarm-viz",
+  "items": [
+    {
+      "name": "fleet",
+      "type": "registry:component",
+      "title": "Fleet",
+      "description": "SwarmViz Fleet stage: a thin wrapper over the published @swarmviz/react SwarmFleet. No library source is copied.",
+      "dependencies": ["@swarmviz/react", "@swarmviz/core"],
+      "files": [{ "path": "registry/fleet/fleet.tsx", "type": "registry:component", "target": "components/swarmviz/fleet.tsx" }]
+    }
+  ]
+}
