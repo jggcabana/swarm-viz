@@ -315,3 +315,90 @@ describe('createViz', () => {
     removeDoc.mockRestore();
   });
 });
+
+describe('createViz staleness clock (ADR 0002)', () => {
+  const T0 = Date.parse('2026-12-06T10:00:00Z');
+  /** Time relative to "now" (the fake clock), as an ISO stamp. */
+  const rel = (ms: number): string => new Date(Date.now() + ms).toISOString();
+  function setup(staleAfterMs = 1000) {
+    vi.setSystemTime(T0);
+    const f = fakeScene();
+    const viz = createViz(document.createElement('div'), () => f.scene, { staleAfterMs, now: () => Date.now() }, deps);
+    /** Advance, letting the 1 s name throttle settle first so only the stale timer can be pending. */
+    const quiet = (): void => void vi.advanceTimersByTime(1000);
+    quiet();
+    f.calls.length = 0;
+    return { f, viz, quiet };
+  }
+  const restyles = (calls: string[]): number => calls.filter((c) => c === 'restyle').length;
+
+  it('a silent stream turns a machine stale: one timeout at the deadline restyles and re-names the host', () => {
+    const { f, viz, quiet } = setup();
+    const setT = vi.spyOn(globalThis, 'setTimeout');
+    viz.setData({ machines: [{ id: 'm1', lastSeenAt: rel(0) }] });
+    expect(setT.mock.calls.filter((c) => c[1] === 1001)).toHaveLength(1);
+    setT.mockRestore();
+    f.setText('m1 stale');
+    vi.advanceTimersByTime(1000);
+    expect(restyles(f.calls)).toBe(0);
+    vi.advanceTimersByTime(1);
+    expect(restyles(f.calls)).toBe(1);
+    expect(f.ctx.host.getAttribute('aria-label')).toBe('m1 stale');
+    quiet();
+    expect(vi.getTimerCount()).toBe(0); // nothing left that can become stale: no polling
+    viz.dispose();
+  });
+
+  it('re-arms for the next deadline after firing', () => {
+    const { f, viz } = setup();
+    viz.setData({ machines: [{ id: 'a', lastSeenAt: rel(0) }, { id: 'b', lastSeenAt: rel(5000) }] });
+    vi.advanceTimersByTime(1001);
+    expect(restyles(f.calls)).toBe(1);
+    vi.advanceTimersByTime(4999);
+    expect(restyles(f.calls)).toBe(1);
+    vi.advanceTimersByTime(1);
+    expect(restyles(f.calls)).toBe(2);
+    vi.advanceTimersByTime(1000);
+    expect(vi.getTimerCount()).toBe(0);
+    viz.dispose();
+  });
+
+  it('re-arms on push (a heartbeat moves the deadline) and on setOptions (staleAfterMs)', () => {
+    const { f, viz, quiet } = setup();
+    viz.setData({ machines: [{ id: 'm1', lastSeenAt: rel(0) }] });
+    viz.push(beat(rel(500)));
+    vi.advanceTimersByTime(1400);
+    expect(restyles(f.calls)).toBe(0);
+    vi.advanceTimersByTime(101);
+    expect(restyles(f.calls)).toBe(1);
+    quiet();
+    viz.push(beat(rel(0)));
+    viz.setOptions({ staleAfterMs: 5000 });
+    f.calls.length = 0;
+    vi.advanceTimersByTime(4999);
+    expect(restyles(f.calls)).toBe(0);
+    vi.advanceTimersByTime(2);
+    expect(restyles(f.calls)).toBe(1);
+    viz.dispose();
+  });
+
+  it('never runs when no machine can become stale', () => {
+    const { viz, quiet } = setup();
+    viz.setData({ machines: [{ id: 'm1' }] }); // no lastSeenAt
+    quiet();
+    expect(vi.getTimerCount()).toBe(0);
+    viz.setData({ machines: [{ id: 'm2', lastSeenAt: rel(-5000) }] }); // already stale
+    quiet();
+    expect(vi.getTimerCount()).toBe(0);
+    viz.dispose();
+  });
+
+  it('dispose clears the pending timeout', () => {
+    const { f, viz } = setup();
+    viz.setData({ machines: [{ id: 'm1', lastSeenAt: rel(0) }] });
+    viz.dispose();
+    expect(vi.getTimerCount()).toBe(0);
+    vi.advanceTimersByTime(5000);
+    expect(restyles(f.calls)).toBe(0);
+  });
+});

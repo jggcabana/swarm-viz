@@ -33,6 +33,8 @@ const defaultDeps: VizDeps = {
 
 const REDUCED_QUERY = '(prefers-reduced-motion: reduce)';
 const NAME_INTERVAL = 1000;
+/** setTimeout stores its delay in 32 bits; a longer wait re-arms from the timer. */
+const MAX_TIMEOUT = 2 ** 31 - 1;
 /** Longest elapsed time one tick may add, so a resumed tab does not jump animations. */
 const MAX_STEP = 100;
 
@@ -138,6 +140,30 @@ export function createViz<O extends object = object>(
     else nameTimer = setTimeout(writeName, wait);
   }
 
+  // ---- staleness is computed at render time (ADR 0002): one timeout at the next deadline, never a poll
+  let staleTimer: ReturnType<typeof setTimeout> | undefined;
+  function armStale(): void {
+    if (staleTimer !== undefined) clearTimeout(staleTimer);
+    staleTimer = undefined;
+    if (disposed) return;
+    const now = ctxOptions.now();
+    let next = Infinity;
+    for (const m of state.machines.values()) {
+      if (m.lastSeenAt === undefined) continue;
+      const deadline = m.lastSeenAt + ctxOptions.staleAfterMs + 1; // isStale is strictly greater than staleAfterMs
+      if (deadline > now && deadline < next) next = deadline;
+    }
+    if (next === Infinity) return;
+    staleTimer = setTimeout(onStaleDeadline, Math.min(MAX_TIMEOUT, next - now));
+  }
+  function onStaleDeadline(): void {
+    staleTimer = undefined;
+    if (disposed) return;
+    scene.restyle(ctx);
+    updateName();
+    armStale();
+  }
+
   // ---- observers
   const ro = typeof ResizeObserver === 'function' ? new ResizeObserver(onResize) : undefined;
   function onResize(entries: readonly ResizeObserverEntry[]): void {
@@ -183,19 +209,22 @@ export function createViz<O extends object = object>(
       state = normalize(data);
       scene.update(state, [], ctx);
       updateName();
+      armStale();
     },
     push(...events: FleetEvent[]): void {
       if (disposed || events.length === 0) return;
       for (const e of events) state = reduce(state, e);
       scene.update(state, events, ctx);
       updateName();
+      armStale();
     },
     setOptions(next: Partial<VizOptions & O>): void {
       if (disposed) return;
       opts = { ...opts, ...next } as VizOptions & O;
       syncOptions();
-      scene.restyle(ctx); // the scene re-renders its last state; running motion is not cancelled
+      scene.restyle(ctx); // re-renders the last state; running motion stops only if the effective motion mode changed
       updateName();
+      armStale();
     },
     refreshTheme(): void {
       if (disposed) return;
@@ -214,6 +243,8 @@ export function createViz<O extends object = object>(
       if (raf !== 0) cancelAnimationFrame(raf);
       raf = 0;
       if (nameTimer !== undefined) clearTimeout(nameTimer);
+      if (staleTimer !== undefined) clearTimeout(staleTimer);
+      staleTimer = undefined;
       ro?.disconnect();
       io?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
