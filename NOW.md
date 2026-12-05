@@ -2,9 +2,11 @@
 updated: 2026-12-06   by: commander
 assignment: none
 branch: main
-state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (SVZ-005, SVZ-006, SVZ-007). SVZ-008, SVZ-010 and SVZ-011 merged. SVZ-009 SHOWCASE implementing; DCK-031 after it. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
+state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed). DCK-031 pilot brief ready in swarm-deck (local commit 3dc1b6f, runs under Deck's sol-worker model). Next: SVZ-012 PHONE-FIT.
 
 ## Next (in order)
+
+0. **Now:** SVZ-012 PHONE-FIT (brief written). Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
 
 1. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
 2. **Wave 2:**
@@ -29,6 +31,11 @@ state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 merged (
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-009 SHOWCASE merged.** Reviewer ACCEPT (no P1/P2); three P3 replay fixes landed before merge. Vite 8.4.1, @vitejs/plugin-react 6.3.1, tailwindcss and @tailwindcss/vite 4.3.5 (exact; local UI primitives instead of the shadcn CLI and Radix, fewer dependencies). Every stage is labelled "synthetic" or "Recorded Relay run @ …"; replay drives `options.now` from the stream clock. The registry item depends on the published packages. `'apps/showcase'` added to the root vitest projects (405 tests). Intermediate commits 49af553 and 9f55ec8 did not typecheck (fixed forward).
+- **2026-12-06: real-browser check (commander, browser pane).** The showcase dev server renders Overview and the playground with no console errors in dark and light at 1440 and in light at 390 (screenshots `docs/handoffs/SVZ-009-*.jpg`; JPEG because the pane saves JPEG; dark at 390 not captured). This is also the first real-browser run of SVZ-005's runtime: the stage paints, busy agents sit still apart from the CSS breathe, the theme switch restyles live.
+  - Finding: at 390 px the ring fit leaves about 10 px per unit, so labels overlap the hub and chip. Brief SVZ-012 PHONE-FIT written; not a regression of any accepted bullet (SPEC §3 phone numbers come from hand-tuned fixtures).
+  - NOT verified: pixel comparison with reference/, frame pacing measurements, screen-reader pass.
 
 - **2026-12-06: SVZ-010 RELAY-LOAD merged.** Reviewer ACCEPT, no required fixes. Heartbeat load nests sub-agents under their controller (verbatim runtime and state text; status only on an exact AgentStatus word, so relay 'running' stays unknown), sets `activeSubAgents`, removes sub-agents absent from the next load, and a load-less heartbeat changes nothing. Sub-agent chips never duplicate another holder's chip (exclusive leases), so in fleet.json seq 14 pan-101 stays on the controller. Diff 210 vs 350.
   - Follow-up (P3, queued for a later relay brief): a sub-agent switching to a different task gets `agent-upsert` rather than `lease`, and an ineligible new task leaves the old chip shown; specs missing for reset, promotion off a sub-agent, and requeue/reassign ending sub chips.
