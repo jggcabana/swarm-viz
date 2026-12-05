@@ -50,6 +50,7 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
   const endedAttempts = new Set<string>();
   const statuses = new Map<string, AgentStatus>();
   const labels = new Map<string, string>();
+  const machineOf = new Map<string, string>(); // agentId -> machineId, from envelopes
   /** Status and label to restore when exhaustion clears; dropped by any other status change. */
   const beforeExhausted = new Map<string, Remembered>();
   const approvals = new Map<string, string>(); // approvalId -> agentId
@@ -71,17 +72,14 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     lastEventId = undefined;
     gapReportedAt = undefined;
     held.clear();
-    for (const m of [boardRefs, holds, owner, chip, statuses, beforeExhausted, approvals, beforeApproval, labels] as Map<string, unknown>[]) m.clear();
+    for (const m of [boardRefs, holds, owner, chip, statuses, beforeExhausted, approvals, beforeApproval, labels, machineOf] as Map<string, unknown>[]) m.clear();
     for (const s of [settled, endedAttempts]) s.clear();
   }
 
   // ------------------------------------------------------------ agent status and chips
 
   function setStatus(out: FleetEvent[], at: string, agentId: string, status: AgentStatus, statusLabel?: string): void {
-    if (status === 'exhausted') {
-      const prior = statuses.get(agentId);
-      if (prior !== undefined && prior !== 'exhausted') beforeExhausted.set(agentId, { status: prior, ...labelOf(agentId) });
-    } else beforeExhausted.delete(agentId);
+    beforeExhausted.delete(agentId); // only a heartbeat-driven exhaustion re-records it, after this call
     statuses.set(agentId, status);
     if (statusLabel !== undefined) labels.set(agentId, statusLabel);
     else labels.delete(agentId);
@@ -98,10 +96,18 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
 
   const hasRunning = (agentId: string): boolean => (holds.get(agentId) ?? []).some((h) => h.status === 'running');
 
-  const leaseEvent = (at: string, agentId: string, h: Hold): FleetEvent => {
-    const task: TaskRef = { id: h.taskId, ref: h.ref, status: h.status, ...(h.expiresAt !== undefined ? { leaseExpiresAt: h.expiresAt } : {}) };
-    return { type: 'lease', at, agentId, task };
-  };
+  const taskRef = (h: Hold): TaskRef => ({ id: h.taskId, ref: h.ref, status: h.status, ...(h.expiresAt !== undefined ? { leaseExpiresAt: h.expiresAt } : {}) });
+
+  /** A genuinely new chip on the agent: a `lease` (the planner animates it from the beacon). */
+  const leaseEvent = (at: string, agentId: string, h: Hold): FleetEvent => ({ type: 'lease', at, agentId, task: taskRef(h) });
+
+  /** The chip the agent already shows changes in place (running, renewed expiry): no new motion. */
+  const taskUpsert = (at: string, agentId: string, h: Hold): FleetEvent => ({
+    type: 'agent-upsert',
+    at,
+    machineId: machineOf.get(agentId) as string,
+    agent: { id: agentId, task: taskRef(h) },
+  });
 
   /** Fills an empty (or finished) chip with the next live hold: running first, else the earliest assigned. */
   function promote(out: FleetEvent[], at: string, agentId: string): void {
@@ -159,19 +165,24 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
       expiresAt: str(env.payload, 'expiresAt') as string,
       ...(id(env.attemptId) !== undefined ? { attemptId: id(env.attemptId) as string } : {}),
     };
+    let sameChip = false;
     if (previous !== undefined) {
-      // Reassigned without an expiry event: the earlier attempt is superseded and its chip leaves.
+      // Reassigned without an expiry event: the earlier attempt is superseded.
       const old = (holds.get(previous) ?? []).find((h) => h.taskId === taskId);
       if (old?.attemptId !== undefined && old.attemptId !== hold.attemptId) endedAttempts.add(old.attemptId);
       if (dropHold(previous, taskId)) {
-        out.push({ type: 'requeue', at: env.timestamp, taskId, agentId: previous });
-        chip.delete(previous);
+        if (previous === agentId) sameChip = true; // the same agent keeps showing the task: it changes in place
+        else {
+          out.push({ type: 'requeue', at: env.timestamp, taskId, agentId: previous });
+          chip.delete(previous);
+        }
       }
     }
     settled.delete(taskId);
     owner.set(taskId, agentId);
     holds.set(agentId, [...(holds.get(agentId) ?? []).filter((h) => h.taskId !== taskId), hold]);
-    promote(out, env.timestamp, agentId);
+    if (sameChip) out.push(taskUpsert(env.timestamp, agentId, hold));
+    else promote(out, env.timestamp, agentId);
     if (previous !== undefined && previous !== agentId) promote(out, env.timestamp, previous);
   }
 
@@ -188,7 +199,7 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     }
     hold.status = 'running';
     const shown = chip.get(agentId);
-    if (shown?.taskId === taskId && !shown.terminal) out.push(leaseEvent(env.timestamp, agentId, hold));
+    if (shown?.taskId === taskId && !shown.terminal) out.push(taskUpsert(env.timestamp, agentId, hold));
     else promote(out, env.timestamp, agentId);
     setStatus(out, env.timestamp, agentId, 'busy');
   }
@@ -232,7 +243,10 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
     const now = statuses.get(agentId);
     if (exhausted) {
       // Operator control (pause, drain) takes precedence over exhaustion (contract).
-      if (now !== 'exhausted' && now !== 'paused') setStatus(out, env.timestamp, agentId, 'exhausted');
+      if (now === 'exhausted' || now === 'paused') return;
+      const remembered: Remembered | undefined = now === undefined ? undefined : { status: now, ...labelOf(agentId) };
+      setStatus(out, env.timestamp, agentId, 'exhausted');
+      if (remembered) beforeExhausted.set(agentId, remembered);
       return;
     }
     const prior = beforeExhausted.get(agentId);
@@ -308,12 +322,13 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
       if (!hold || (hold.attemptId !== undefined && r.attemptId !== undefined && hold.attemptId !== r.attemptId)) continue; // unmatched proof: nothing renews
       hold.expiresAt = r.expiresAt;
       const shown = chip.get(agentId);
-      if (shown?.taskId === hold.taskId && !shown.terminal) out.push(leaseEvent(env.timestamp, agentId, hold));
+      if (shown?.taskId === hold.taskId && !shown.terminal) out.push(taskUpsert(env.timestamp, agentId, hold));
     }
   }
 
   function map(env: RelayEnvelope): FleetEvent[] {
     const out: FleetEvent[] = [];
+    if (id(env.agentId) !== undefined && id(env.machineId) !== undefined) machineOf.set(id(env.agentId) as string, id(env.machineId) as string);
     const at = env.timestamp;
     const p = env.payload;
     const machineId = id(env.machineId) as string;

@@ -42,13 +42,19 @@ describe('exhaustion restore', () => {
     expect(l.send('HeartbeatReceived', hb(false), A).at(-1)).toMatchObject({ status: 'stalled', statusLabel: 'quiet' });
   });
 
-  it('any explicit status change replaces the remembered status', () => {
+  it('any explicit status change, including an explicit exhausted, clears the restore point', () => {
     const h = harness();
     h.send('AgentStatusChanged', { status: 'stalled' }, A);
     h.send('HeartbeatReceived', hb(true), A);
-    h.send('AgentStatusChanged', { status: 'blocked' }, A); // clears the memory
-    h.send('AgentStatusChanged', { status: 'exhausted' }, A); // remembers blocked now
-    expect(h.send('HeartbeatReceived', hb(false), A).at(-1)).toMatchObject({ status: 'blocked' });
+    h.send('AgentStatusChanged', { status: 'blocked' }, A);
+    h.send('AgentStatusChanged', { status: 'exhausted' }, A); // operator-visible exhaustion: no heartbeat restore point
+    expect(h.send('HeartbeatReceived', hb(false), A)).toHaveLength(1); // only the heartbeat
+
+    const e = harness();
+    e.send('AgentStatusChanged', { status: 'stalled' }, A);
+    e.send('HeartbeatReceived', hb(true), A);
+    e.send('WorkerStateChanged', { state: 'exhausted' }, A); // explicit exhausted over a heartbeat exhaustion
+    expect(e.send('HeartbeatReceived', hb(false), A)).toHaveLength(1);
 
     const g = harness();
     g.send('HeartbeatReceived', hb(true), A); // nothing known before: nothing to remember
@@ -91,19 +97,34 @@ describe('same-agent stale attempts', () => {
     expect(h.send('TaskCompleted', done, task('t1', 'old'))).toEqual([]);
     expect(h.send('TaskFailed', { reason: 'r', retryable: true }, task('t1', 'old'))).toEqual([]);
     expect(h.diagnostics.map((d) => [d.code, d.sequence])).toEqual([['stale-attempt', staleSeq], ['stale-attempt', staleSeq + 1]]);
-    expect(h.send('TaskStarted', { leaseId: 'l' }, task('t1', 'new'))[0]).toMatchObject({ type: 'lease', task: { id: 't1', status: 'running' } });
+    expect(h.send('TaskStarted', { leaseId: 'l' }, task('t1', 'new'))[0]).toMatchObject({ type: 'agent-upsert', agent: { id: 'a1', task: { id: 't1', status: 'running' } } });
   });
 
-  it('(b) reassigned directly to the same agent with a new attempt: requeue then lease, the old attempt is ignored', () => {
+  it('(b) reassigned directly to the same agent with a new attempt: the chip changes in place, the old attempt is ignored', () => {
     const h = harness();
     h.send('TaskAssigned', lease('2026-11-28T09:10:00Z'), task('t1', 'old'));
     expect(h.send('TaskAssigned', lease('2026-11-28T09:20:00Z'), task('t1', 'new'))).toMatchObject([
-      { type: 'requeue', taskId: 't1', agentId: 'a1' },
-      { type: 'lease', task: { id: 't1', leaseExpiresAt: '2026-11-28T09:20:00Z' } },
+      { type: 'agent-upsert', agent: { id: 'a1', task: { id: 't1', leaseExpiresAt: '2026-11-28T09:20:00Z' } } },
     ]);
     const staleSeq = h.seqNow() + 1;
     expect(h.send('TaskCompleted', done, task('t1', 'old'))).toEqual([]);
     expect(h.diagnostics).toMatchObject([{ code: 'stale-attempt', sequence: staleSeq }]);
+  });
+});
+
+describe('cross-agent reassign', () => {
+  it('a shown chip reassigned to another agent: requeue fenced to the old holder, lease on the new one, old backlog promoted', () => {
+    const h = harness();
+    h.send('TaskAssigned', lease(), task('t1', 'x1'));
+    h.send('TaskAssigned', lease(), task('t2', 'x2'));
+    const out = h.send('TaskAssigned', lease('2026-11-28T09:50:00Z'), task('t1', 'x9', 'a2'));
+    expect(out).toMatchObject([
+      { type: 'requeue', taskId: 't1', agentId: 'a1' },
+      { type: 'lease', agentId: 'a2', task: { id: 't1', leaseExpiresAt: '2026-11-28T09:50:00Z' } },
+      { type: 'lease', agentId: 'a1', task: { id: 't2' } },
+    ]);
+    expect(h.send('TaskCompleted', done, task('t1', 'x1'))).toEqual([]); // the old holder's attempt is superseded
+    expect(h.diagnostics.map((d) => d.code)).toEqual(['stale-attempt']);
   });
 });
 
@@ -138,7 +159,7 @@ describe('heartbeat lease renewals', () => {
     h.send('TaskAssigned', lease(), task('t1', 'x1'));
     expect(h.send('HeartbeatReceived', { ...beat, renewal: { leaseId: 'l', expiresAt: '2026-11-28T09:30:00Z' } }, task('t1', 'x1'))).toMatchObject([
       { type: 'heartbeat' },
-      { type: 'lease', agentId: 'a1', task: { id: 't1', status: 'leased', leaseExpiresAt: '2026-11-28T09:30:00Z' } },
+      { type: 'agent-upsert', machineId: 'm1', agent: { id: 'a1', task: { id: 't1', status: 'leased', leaseExpiresAt: '2026-11-28T09:30:00Z' } } },
     ]);
   });
 
@@ -148,7 +169,7 @@ describe('heartbeat lease renewals', () => {
     h.send('TaskAssigned', lease(), task('t2', 'x2'));
     const ex = '2026-11-28T09:40:00Z';
     const out = h.send('HeartbeatReceived', { ...beat, renewals: [{ leaseId: 'l1', taskId: 't1', attemptId: 'x1', expiresAt: ex }, { leaseId: 'l2', taskId: 't2', attemptId: 'x2', expiresAt: ex }] }, A);
-    expect(out.map((e) => e.type)).toEqual(['heartbeat', 'lease']); // only the shown chip is re-leased
+    expect(out.map((e) => e.type)).toEqual(['heartbeat', 'agent-upsert']); // only the shown chip changes, and never as a new lease
     expect(h.send('TaskCompleted', done, task('t1', 'x1'))[1]).toMatchObject({ type: 'lease', task: { id: 't2', leaseExpiresAt: ex } });
   });
 

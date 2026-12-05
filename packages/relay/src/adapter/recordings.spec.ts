@@ -74,6 +74,24 @@ describe('recorded run: fleet (REL-018, 146 events)', () => {
   });
 });
 
+describe('heartbeat renewals in the recordings', () => {
+  it('never produce a lease (a renewal is not a new chip)', () => {
+    for (const run of [fleetRun, recoveryRun]) {
+      const leases = (events: readonly unknown[]): number => {
+        const adapter = createRelayAdapter();
+        return events.flatMap((e) => [...adapter.ingest(e)]).filter((ev) => ev.type === 'lease').length;
+      };
+      const stripped = run.events.map((e) => {
+        const { renewal: _one, renewals: _many, ...payload } = e.payload as Record<string, unknown>;
+        return { ...e, payload };
+      });
+      const renewing = run.events.filter((e) => e.eventType === 'HeartbeatReceived' && ('renewal' in e.payload || ((e.payload as { renewals?: unknown[] }).renewals ?? []).length > 0));
+      expect(renewing.length).toBeGreaterThan(0);
+      expect(leases(run.events)).toBe(leases(stripped)); // the renewals add no lease events
+    }
+  });
+});
+
 describe('recorded run: recovery (REL-009, 97 events)', () => {
   const r = replay(recoveryRun);
 
@@ -107,6 +125,7 @@ describe('recorded run: recovery (REL-009, 97 events)', () => {
     expect(at(73)).toEqual({ status: 'paused', label: 'draining' });
     expect(at(77)).toEqual({ status: 'paused', label: 'draining' }); // heartbeat exhausted:true does not override operator drain
     expect(at(79)).toEqual({ status: 'exhausted', label: undefined });
+    expect(at(80)).toEqual({ status: 'exhausted', label: undefined });
     expect(at(81)).toEqual({ status: 'idle', label: undefined });
   });
 

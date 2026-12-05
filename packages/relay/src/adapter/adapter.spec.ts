@@ -183,10 +183,10 @@ describe('task mapping', () => {
     expect(send('TaskAssigned', assigned, task('t2', 't2-1', 'a2'))[0]).toMatchObject({ task: { ref: 't2' } });
   });
 
-  it('start re-leases as running and marks the agent busy; completion fences to the agent and goes idle', () => {
+  it('start updates the chip to running in place and marks the agent busy; completion fences to the agent and goes idle', () => {
     const { send } = harness();
     send('TaskAssigned', assigned, task('t1'));
-    expect(send('TaskStarted', { leaseId: 'l' }, task('t1'))).toMatchObject([{ type: 'lease', task: { id: 't1', status: 'running' } }, { type: 'agent-status', status: 'busy' }]);
+    expect(send('TaskStarted', { leaseId: 'l' }, task('t1'))).toMatchObject([{ type: 'agent-upsert', agent: { id: 'a1', task: { id: 't1', status: 'running' } } }, { type: 'agent-status', status: 'busy' }]);
     expect(send('TaskCompleted', { summary: 's', verification: [] }, task('t1'))).toMatchObject([{ type: 'complete', taskId: 't1', agentId: 'a1' }, { type: 'agent-status', status: 'idle' }]);
   });
 
