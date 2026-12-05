@@ -31,3 +31,5 @@ The public model is the nested `FleetData` (ISO 8601 times); state is a normaliz
 - `agent-status` replaces `statusLabel`; an absent label clears it.
 - Rejected: leaving task events unfenced (a late failure from a superseded attempt would land on the new holder).
 - Ordering: every event except `heartbeat`'s `lastSeenAt` is applied in arrival order, which hosts must keep causal (the relay adapter does, by stream sequence). A late heartbeat still sets status `online`; staleness, not status, is the guard against old beats.
+- `AgentData.roleLabel` keeps the source's role text verbatim (never parsed); `UsageWindow.simulated` marks usage provenance separately from heartbeat provenance (da2b17e). Controller choice stays positional (ADR 0005).
+- Motion honesty: a lease renewal or a status change on a task the agent already shows reaches the model as `agent-upsert`, never as `lease`, because the planner animates every `lease` from the hub.
