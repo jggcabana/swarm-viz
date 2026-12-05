@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { layoutFleet } from './layout.js';
 import type { FleetLayout, LayoutView } from './layout.js';
+import type { FleetState } from '../model/types.js';
 import { SAMPLE_DESKTOP, SAMPLE_PHONE, SAMPLE_STALE, agent, machine, positionMap, sampleFleet, state } from './fixtures/sample.js';
 
 const desktop: LayoutView = { width: 1440, height: 900, staleIds: SAMPLE_STALE, scale: 48, positions: positionMap(SAMPLE_DESKTOP) };
@@ -185,6 +186,8 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     );
   const fit = (w: number, h: number) => ({ width: w, height: h, staleIds: new Set<string>() });
 
+  // SPEC phone S = 24 comes from hand-tuned fixture positions. The §3 ring floor R = 6.5 u makes the bounds about
+  // 18 u wide, so S <= ~21.7 even at zero padding; 17 is the floor this fit must clear (was about 13).
   it('fits the three-machine ring near the SPEC phone scale at 390 and keeps 48 at 1440', () => {
     expect(layoutFleet(ring(3), fit(390, 844)).S).toBeGreaterThanOrEqual(17);
     expect(layoutFleet(ring(3), fit(1440, 900)).S).toBe(48);
@@ -197,21 +200,36 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     x1: number;
     y1: number;
   }
-  const boxes = (l: FleetLayout): Box[] => {
+  /**
+   * Label and chip boxes from the real layout and fleet. Text widths: mono 11 name 6.6 px/char, mono 10 state
+   * line 6 px/char plus a 12 px glyph, with 4 px slack each side. The state text is the widest the machine can
+   * show: `stale · 59m` for stale machines, else its status word. chip.at is the chip centre (glyphs/agent/chip.ts
+   * draws it centred on the origin; scene/draw.ts places it at chip.at).
+   */
+  const boxes = (l: FleetLayout, fs: FleetState, stale: ReadonlySet<string>): Box[] => {
     const out: Box[] = [];
     const label = (id: string, a: { sx: number; sy: number }, name: string, st: string): void => {
-      const w = Math.max(name.length * 6.6, st.length * 6 + 12);
+      const w = Math.max(name.length * 6.6, st.length * 6 + 12) + 8;
       out.push({ id, x0: a.sx - w / 2, x1: a.sx + w / 2, y0: a.sy - 8, y1: a.sy + 14 + 5 });
     };
-    if (l.hub) label('hub', l.hub.nameAnchor, 'commander', 'hub · 3 roads');
+    if (l.hub) label('hub', l.hub.nameAnchor, 'commander', `hub · ${l.hub.roadCount} roads`);
     for (const m of l.machines) {
-      label(m.id, m.nameAnchor, m.id, 'online');
+      const ms = fs.machines.get(m.id)!;
+      label(m.id, m.nameAnchor, ms.label, stale.has(m.id) ? 'stale · 59m' : ms.status);
       if (m.chip) {
-        const w = 22 + 5.75 * 7;
+        const ref = fs.agents.get(m.controller!.agentId)!.task!.ref;
+        const w = 22 + 5.75 * ref.length;
         out.push({ id: `chip-${m.id}`, x0: m.chip.at.sx - w / 2, x1: m.chip.at.sx + w / 2, y0: m.chip.at.sy - 7.5, y1: m.chip.at.sy + 7.5 });
       }
     }
     return out;
+  };
+  const check = (l: FleetLayout, fs: FleetState, stale: ReadonlySet<string> = new Set()): string[] => {
+    const bs = boxes(l, fs, stale);
+    // Vacuity guard: hub, every machine, and a chip box wherever a task is drawn.
+    expect(bs.filter((b) => !b.id.startsWith('chip-')).length).toBe(l.machines.length + (l.hub ? 1 : 0));
+    expect(bs.filter((b) => b.id.startsWith('chip-')).length).toBe(l.machines.filter((m) => m.chip).length);
+    return overlaps(bs);
   };
   const overlaps = (bs: Box[]): string[] => {
     const hits: string[] = [];
@@ -224,14 +242,26 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     return hits;
   };
 
+  it('the detector fires on a known overlapping pair and not on a separated one', () => {
+    const a = { id: 'a', x0: 0, y0: 0, x1: 10, y1: 10 };
+    expect(overlaps([a, { id: 'b', x0: 5, y0: 5, x1: 15, y1: 15 }])).toEqual(['a~b']);
+    expect(overlaps([a, { id: 'c', x0: 11, y0: 0, x1: 20, y1: 10 }])).toEqual([]);
+  });
   it('no label or chip overlaps another: SPEC desktop fixture at 1440', () => {
-    expect(overlaps(boxes(layoutFleet(sampleFleet(), desktop)))).toEqual([]);
+    expect(check(layoutFleet(sampleFleet(), desktop), sampleFleet(), SAMPLE_STALE)).toEqual([]);
   });
   it('no label or chip overlaps another: SPEC phone fixture at 390', () => {
-    expect(overlaps(boxes(layoutFleet(sampleFleet(), phone)))).toEqual([]);
+    expect(check(layoutFleet(sampleFleet(), phone), sampleFleet(), SAMPLE_STALE)).toEqual([]);
   });
-  it('no label or chip overlaps another: ring fit at 1440 and 390', () => {
-    expect(overlaps(boxes(layoutFleet(ring(3), fit(1440, 900))))).toEqual([]);
-    expect(overlaps(boxes(layoutFleet(ring(3), fit(390, 844))))).toEqual([]);
+  it('no label or chip overlaps another: ring fit at 1440 and 390 (3 machines)', () => {
+    expect(check(layoutFleet(ring(3), fit(1440, 900)), ring(3))).toEqual([]);
+    expect(check(layoutFleet(ring(3), fit(390, 844)), ring(3))).toEqual([]);
+  });
+  it('showcase 4-machine ring at 390 x 640: S about 16.5, no overlaps', () => {
+    const l = layoutFleet(ring(4), fit(390, 640));
+    expect(l.S).toBeGreaterThan(16);
+    expect(l.S).toBeLessThan(17);
+    expect(check(l, ring(4))).toEqual([]);
+    expect(layoutFleet(ring(4), fit(1440, 900)).S).toBe(48);
   });
 });
