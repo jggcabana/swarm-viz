@@ -195,7 +195,7 @@ export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
   const all = [...state.machines.values()].sort((a, b) => cmp(a.id, b.id));
   const workers = all.filter((m) => m.role !== 'commander');
   const N = workers.length;
-  let hubPresent = all.length > 0;
+  let hubPresent = N > 0;
   if (!hubPresent) {
     for (const msg of state.messages.values()) {
       if (msg.from === COMMANDER_ID || msg.to === COMMANDER_ID) {
@@ -304,7 +304,7 @@ export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
       const total = Math.max(members.length, reported ?? 0);
       const at = { sx: feet.sx + PLUS_AT[0] * ak, sy: feet.sy + PLUS_AT[1] * ak };
       if (total > SUB_CAP) plus = { at, count: total - SUB_CAP };
-      else if (reported === undefined && members.length >= SUB_CAP) plus = { at, count: null };
+      else if (reported === undefined) plus = { at, count: null };
       const task = ctrlAgent.task;
       if (task && task.status !== 'queued') {
         chip = { taskId: task.id, at: { sx: feet.sx, sy: feet.sy - CHIP_ABOVE * ak } };

@@ -67,11 +67,11 @@ describe('layoutFleet: SPEC §3 desktop sample (S=48)', () => {
   it('roads end 0.05 u inside each footprint (lib.py road)', () => {
     const r = l.roads.find((x) => x.machineId === 'den-tower')!;
     expect(r.quiet).toBe(false);
-    // u = (6.5,-2.5)/6.96419; m = 0.933291; s0 = 1.1/m - 0.05; s1 = 0.6/m - 0.05
-    expect(r.from.x).toBeCloseTo(1.05326, 3);
-    expect(r.from.y).toBeCloseTo(-0.40510, 3);
-    expect(r.to.x).toBeCloseTo(5.94670, 3);
-    expect(r.to.y).toBeCloseTo(-2.28750, 3);
+    // u = (6.5,-2.5)/6.96419; m = 0.93335; s0 = 1.1/m - 0.05; s1 = 0.6/m - 0.05
+    expect(r.from.x).toBeCloseTo(1.05337, 4);
+    expect(r.from.y).toBeCloseTo(-0.40513, 4);
+    expect(r.to.x).toBeCloseTo(5.94665, 4);
+    expect(r.to.y).toBeCloseTo(-2.28718, 4);
     expect(l.roads.find((x) => x.machineId === 'attic-laptop')!.quiet).toBe(true);
     expect(l.hub!.roadCount).toBe(3);
   });
@@ -146,6 +146,7 @@ describe('layoutFleet: ring, fit, density, hub', () => {
     expect(layoutFleet(state([], []), view).hub).toBeUndefined();
     const msg = { id: 'x', from: 'commander', to: '*', kind: 'status' as const, sentAt: 1, acked: false };
     expect(layoutFleet(state([], [], [msg]), view).hub).toBeDefined();
+    expect(layoutFleet(state([{ ...machine('c', 'box'), role: 'commander' as const }], []), view).hub).toBeUndefined();
     expect(layoutFleet(many(1), view).hub).toBeDefined();
   });
 
@@ -164,7 +165,7 @@ describe('layoutFleet: ring, fit, density, hub', () => {
     expect(m.pendingMore!.count).toBe(1);
     expect(m.subs).toHaveLength(3);
     expect(m.plus!.count).toBe(3);
-    const unk = state([machine('w', 'box', ['c'])], [agent('c', 'w', 'busy', { childIds: ['s1', 's2', 's3'] }), ...['s1', 's2', 's3'].map((id) => agent(id, 'w', 'idle'))]);
+    const unk = state([machine('w', 'box', ['c'])], [agent('c', 'w', 'busy')]);
     expect(layoutFleet(unk, view).machines[0]!.plus!.count).toBeNull();
   });
 

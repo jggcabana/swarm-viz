@@ -55,10 +55,10 @@ export function sampleFleet(): FleetState {
       agent('den-s1', 'den-tower', 'busy', { depth: 1, parentId: 'den-ctl' }),
       agent('den-s2', 'den-tower', 'stalled', { depth: 1, parentId: 'den-ctl' }),
       agent('den-s3', 'den-tower', 'busy', { depth: 1, parentId: 'den-ctl' }),
-      agent('shelf-ctl', 'shelf-mini', 'idle', { childIds: ['shelf-s1', 'shelf-s2'] }),
+      agent('shelf-ctl', 'shelf-mini', 'idle', { childIds: ['shelf-s1', 'shelf-s2'], activeSubAgents: 2 }),
       agent('shelf-s1', 'shelf-mini', 'idle', { depth: 1, parentId: 'shelf-ctl' }),
       agent('shelf-s2', 'shelf-mini', 'idle', { depth: 1, parentId: 'shelf-ctl' }),
-      agent('attic-ctl', 'attic-laptop', 'exhausted'),
+      agent('attic-ctl', 'attic-laptop', 'exhausted', { activeSubAgents: 0 }),
     ],
     [{ id: 'm1', from: 'commander', to: 'den-tower', kind: 'work', sentAt: 1, acked: false }],
   );
