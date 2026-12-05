@@ -65,3 +65,25 @@ export function sampleFleet(): FleetState {
 }
 
 export const SAMPLE_STALE: ReadonlySet<string> = new Set(['attic-laptop']);
+
+/**
+ * Worst-case ring of n machines (SVZ-013): each controller holds a running task, four sub-agents (activeSubAgents 6,
+ * so the +N badge shows) and three unacked WORK messages waiting at its feet (two tokens and the +N pad).
+ */
+export function richRing(n: number): FleetState {
+  const forms = ['box', 'tower', 'mini', 'slab'] as const;
+  const ids = Array.from({ length: n }, (_, i) => i);
+  const subs = [1, 2, 3, 4];
+  return state(
+    ids.map((i) => machine(`m${i}`, forms[i % 4]!, [`c${i}`])),
+    ids.flatMap((i) => [
+      agent(`c${i}`, `m${i}`, 'busy', {
+        childIds: subs.map((k) => `c${i}-s${k}`),
+        activeSubAgents: 6,
+        task: { id: `t${i}`, ref: 'PAN-101', status: 'running' },
+      }),
+      ...subs.map((k) => agent(`c${i}-s${k}`, `m${i}`, 'busy', { depth: 1, parentId: `c${i}` })),
+    ]),
+    ids.flatMap((i) => [1, 2, 3].map((k) => ({ id: `w${i}-${k}`, from: 'commander', to: `m${i}`, kind: 'work' as const, sentAt: k, acked: false }))),
+  );
+}

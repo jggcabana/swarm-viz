@@ -191,7 +191,123 @@ const CORNERS = [
 
 // ---------------------------------------------------------------- layout
 
+/** Ring adjustment: rotation in degrees and a radius multiplier. The SPEC §3 ring is { rot: 0, rScale: 1 }. */
+interface RingAdjust {
+  readonly rot: number;
+  readonly rScale: number;
+}
+const SPEC_RING: RingAdjust = { rot: 0, rScale: 1 };
+const RING_SCALES = Array.from({ length: 11 }, (_, i) => 1 + i * 0.05);
+const RING_ROTATIONS = 48;
+/** The rule restores clearance; it never zooms the stage by more than this factor over the SVZ-012 fit. */
+const MAX_ZOOM = 1.03;
+/** Stages narrower than this (px, shorter side) are phone stages: the only ones the clear-label rule adjusts. */
+const PHONE_STAGE = 480;
+
+/**
+ * SPEC §3 labels last and never covered. On a fitted phone stage (shorter side under 480 px, S < 48, no fixed scale or
+ * positions, below the density threshold) the SPEC ring is kept when no glyph body covers a label or chip and no two
+ * labels or chips collide. Otherwise ring rotation (one period in 48 steps) and radius multiplier (1 to 1.5) are
+ * laid out at the SPEC scales, and a candidate is eligible when it is clash-free, keeps every machine anchor PADDING px
+ * inside the stage, and has S in [S0, 1.03 * S0] where S0 is the SPEC ring's S. The eligible layout with the largest S
+ * wins (ties go to the earlier candidate: smaller radius, nearer rotation). If none is eligible the SPEC ring stands
+ * unchanged. Pure and deterministic; never taken at S >= 48.
+ */
 export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
+  const base = layoutRing(state, view, SPEC_RING);
+  const n = base.machines.length;
+  if (view.scale !== undefined || view.positions !== undefined || base.S >= MAX_SCALE || n === 0 || n >= DENSITY_MACHINES) return base;
+  if (Math.min(view.width, view.height) >= PHONE_STAGE) return base;
+  if (clashes(base, state) === 0) return base;
+  let best: FleetLayout | undefined;
+  for (const rScale of RING_SCALES)
+    for (let k = 0; k < RING_ROTATIONS; k++) {
+      // Nearest to the SPEC angle first: 0, +1, -1, +2, ...
+      const step = k === 0 ? 0 : k % 2 === 1 ? (k + 1) / 2 : -k / 2;
+      const l = layoutRing(state, view, { rot: (step * 360) / n / RING_ROTATIONS, rScale });
+      if (l.S < base.S || l.S > base.S * MAX_ZOOM || (best !== undefined && l.S <= best.S)) continue;
+      if (!l.machines.every((m) => m.anchor.sx >= PADDING && m.anchor.sx <= view.width - PADDING)) continue;
+      if (clashes(l, state) === 0) best = l;
+    }
+  return best ?? base;
+}
+
+// ---------------------------------------------------------------- label and body clearance
+
+type Box = readonly [x0: number, y0: number, x1: number, y1: number];
+interface Owned {
+  readonly owner: string;
+  readonly box: Box;
+}
+const hit = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
+const around = (cx: number, cy: number, rx: number, ry: number): Box => [cx - rx, cy - ry, cx + rx, cy + ry];
+const bounds = (pts: readonly ScreenPoint[]): Box => [
+  Math.min(...pts.map((p) => p.sx)),
+  Math.min(...pts.map((p) => p.sy)),
+  Math.max(...pts.map((p) => p.sx)),
+  Math.max(...pts.map((p) => p.sy)),
+];
+
+/** Name block: mono 11 name at 6.6 px/char, mono 10 state line at 6 px/char + 12 px glyph, 4 px slack each side. */
+function labelBox(a: ScreenPoint, name: string, stateText: string | undefined): Box {
+  const w = Math.max(name.length * 6.6, stateText === undefined ? 0 : stateText.length * 6 + 12) + 8;
+  return [a.sx - w / 2, a.sy - 8, a.sx + w / 2, a.sy + (stateText === undefined ? 0 : STATE_BELOW) + 5];
+}
+
+/**
+ * Count pairs that would collide: labels and chips against each other, and glyph bodies (SPEC §4 hub, §5 machine,
+ * §6/§7 agent cluster; extents from geometry/lib.py at this S) against another entity's labels and chips. A machine's
+ * own chip stands on its lid by design, so same-owner pairs are skipped.
+ */
+function clashes(l: FleetLayout, state: FleetState): number {
+  const marks: Owned[] = [];
+  const bodies: Owned[] = [];
+  const P = (x: number, y: number, z: number): ScreenPoint => project(x, y, z, l.S, l.origin);
+  if (l.hub) {
+    marks.push({ owner: '#hub', box: labelBox(l.hub.nameAnchor, 'commander', `hub · ${l.hub.roadCount} roads`) });
+    const tip = P(0, 0, HUB_HEIGHT);
+    const plinth = CORNERS.flatMap(([dx, dy]) => [P(dx * HUB_HALF, dy * HUB_HALF, 0), P(dx * HUB_HALF, dy * HUB_HALF, 0.32)]);
+    const mastTop = tip.sy - 6;
+    const mastBase = P(0, 0, 0.56).sy;
+    const half = Math.max(0.6 * l.S, 0.14 * l.S + 5);
+    const big = P(-0.42, 0.3, 0.9);
+    const small = P(0.12, 0.05, 1.92);
+    for (const box of [
+      bounds(plinth),
+      around(tip.sx, (mastTop + mastBase) / 2, half, (mastBase - mastTop) / 2),
+      around(big.sx, big.sy, 0.5 * l.S, 0.5 * l.S),
+      around(small.sx + 0.12 * l.S, small.sy, 0.24 * l.S, 0.24 * l.S),
+    ])
+      bodies.push({ owner: '#hub', box });
+  }
+  for (const m of l.machines) {
+    const ms = state.machines.get(m.id);
+    marks.push({ owner: m.id, box: labelBox(m.nameAnchor, ms?.label ?? m.id, m.showStateLine ? (m.stale ? 'stale · 59m' : (ms?.status ?? 'unknown')) : undefined) });
+    if (m.chip) {
+      const ref = state.agents.get(m.controller?.agentId ?? '')?.task?.ref ?? m.chip.taskId;
+      marks.push({ owner: m.id, box: around(m.chip.at.sx, m.chip.at.sy, (22 + 5.75 * ref.length) / 2, 7.5) });
+    }
+    bodies.push({ owner: m.id, box: bounds(CORNERS.flatMap(([dx, dy]) => [P(m.x + dx * m.w, m.y + dy * m.d, 0), P(m.x + dx * m.w, m.y + dy * m.d, m.h)])) });
+    // Agent cluster: x +-13, y -28..+5 around the feet (scaled by k); +N badge r 7; pending tokens r 4 (+N pad 10).
+    const cl: ScreenPoint[] = [];
+    for (const a of [m.controller, ...m.subs]) {
+      if (!a) continue;
+      cl.push({ sx: a.feet.sx - 13 * a.scale, sy: a.feet.sy - 28 * a.scale }, { sx: a.feet.sx + 13 * a.scale, sy: a.feet.sy + 5 * a.scale });
+    }
+    if (m.plus) cl.push({ sx: m.plus.at.sx - 7, sy: m.plus.at.sy - 7 }, { sx: m.plus.at.sx + 7, sy: m.plus.at.sy + 7 });
+    for (const t of m.pending) cl.push({ sx: t.at.sx - 4, sy: t.at.sy - 4 }, { sx: t.at.sx + 4, sy: t.at.sy + 4 });
+    if (m.pendingMore) cl.push({ sx: m.pendingMore.at.sx - 10, sy: m.pendingMore.at.sy - 4 }, { sx: m.pendingMore.at.sx + 10, sy: m.pendingMore.at.sy + 4 });
+    if (cl.length > 0) bodies.push({ owner: m.id, box: bounds(cl) });
+  }
+  let n = 0;
+  for (let i = 0; i < marks.length; i++) {
+    for (let j = i + 1; j < marks.length; j++) if (hit(marks[i]!.box, marks[j]!.box)) n++;
+    for (const b of bodies) if (b.owner !== marks[i]!.owner && hit(b.box, marks[i]!.box)) n++;
+  }
+  return n;
+}
+
+function layoutRing(state: FleetState, view: LayoutView, adj: RingAdjust): FleetLayout {
   const all = [...state.machines.values()].sort((a, b) => cmp(a.id, b.id));
   const workers = all.filter((m) => m.role !== 'commander');
   const N = workers.length;
@@ -208,11 +324,11 @@ export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
   const dense = N >= DENSITY_MACHINES;
   const ms = dense ? DENSITY_MACHINE_SCALE : 1;
   const ak = dense ? DENSITY_AGENT_SCALE : 1;
-  const R = clamp(2.2 + 0.65 * N, 6.5, 10);
+  const R = clamp(2.2 + 0.65 * N, 6.5, 10) * adj.rScale;
 
   const protos: Proto[] = workers.map((m, i) => {
     const fixed = view.positions?.get(m.id);
-    const ang = ((-30 + (i * 360) / N) * Math.PI) / 180;
+    const ang = ((-30 + adj.rot + (i * 360) / N) * Math.PI) / 180;
     const [fw, fd, fh] = FORMS[m.form];
     return {
       m,

@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { layoutFleet } from './layout.js';
+import { HUB_HALF, HUB_HEIGHT, layoutFleet } from './layout.js';
+import { project } from './iso.js';
 import type { FleetLayout, LayoutView } from './layout.js';
 import type { FleetState } from '../model/types.js';
-import { SAMPLE_DESKTOP, SAMPLE_PHONE, SAMPLE_STALE, agent, machine, positionMap, sampleFleet, state } from './fixtures/sample.js';
+import { SAMPLE_DESKTOP, SAMPLE_PHONE, SAMPLE_STALE, agent, machine, positionMap, richRing, sampleFleet, state } from './fixtures/sample.js';
 
 const desktop: LayoutView = { width: 1440, height: 900, staleIds: SAMPLE_STALE, scale: 48, positions: positionMap(SAMPLE_DESKTOP) };
 const phone: LayoutView = { width: 390, height: 844, staleIds: SAMPLE_STALE, scale: 24, positions: positionMap(SAMPLE_PHONE) };
@@ -178,6 +179,25 @@ describe('layoutFleet: ring, fit, density, hub', () => {
   });
 });
 
+const LIMITS_PLAIN: Record<string, string[]> = {
+  '375x812 n=4 S=15.8': ['hub-plinth~chip-m1', 'hub-plinth~m3', 'body-m1~hub', 'cluster-m1~hub'],
+  '375x812 n=5 S=16.0': ['chip-m2~m3', 'hub-plinth~chip-m1', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3'],
+  '375x812 n=6 S=15.6': ['chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m3~chip-m2', 'body-m5~chip-m0'],
+  '390x844 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1', 'body-m1~hub', 'cluster-m1~hub'],
+  '390x844 n=6 S=16.3': ['chip-m0~m5', 'chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m5~chip-m0'],
+  '390x640 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1', 'body-m1~hub', 'cluster-m1~hub'],
+  '390x640 n=6 S=16.3': ['chip-m0~m5', 'chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m5~chip-m0'],
+};
+const LIMITS_RICH: Record<string, string[]> = {
+  '375x812 n=4 S=15.8': ['hub-plinth~chip-m1', 'hub-plinth~m3', 'body-m1~hub', 'cluster-m1~hub'],
+  '375x812 n=5 S=16.0': ['chip-m2~m3', 'hub-plinth~chip-m1', 'cluster-m0~m4', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3'],
+  '375x812 n=6 S=15.6': ['chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m3~chip-m2', 'body-m5~chip-m0'],
+  '390x844 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1', 'cluster-m0~m4', 'body-m1~hub', 'cluster-m1~hub'],
+  '390x844 n=6 S=16.3': ['chip-m0~m5', 'chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m5~chip-m0'],
+  '390x640 n=5 S=16.7': ['chip-m2~m3', 'hub-plinth~chip-m1', 'cluster-m0~m4', 'body-m1~hub', 'cluster-m1~hub'],
+  '390x640 n=6 S=16.3': ['chip-m0~m5', 'chip-m2~m3', 'hub-plinth~chip-m1', 'hub-plinth~m4', 'hub-dish-big~m4', 'body-m0~m5', 'cluster-m0~m5', 'body-m1~hub', 'cluster-m1~hub', 'cluster-m2~m3', 'body-m5~chip-m0'],
+};
+
 describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () => {
   const ring = (n: number) =>
     state(
@@ -224,12 +244,87 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     }
     return out;
   };
-  const check = (l: FleetLayout, fs: FleetState, stale: ReadonlySet<string> = new Set()): string[] => {
+  /**
+   * Glyph-body boxes at the layout's S. Every extent is read from docs/design/swarmviz/geometry/lib.py (not measured
+   * from the rendered glyph; boxes are bboxes of the shapes, so they are slightly larger than the ink):
+   * - Machine (lib.py FORMS 543-548, machine() 551-566, box() 522): bbox of the footprint corners at z 0 and h.
+   * - Hub (hub() 582-632): plinth 1.1 u square, 0.32 u tall (585); mast column tapering from corners +-0.3 u to
+   *   +-0.07 u (screen half-width 2 x corner, 597), z 0.56 to 2.76 u (596); big dish r 0.5 u (594), small dish r
+   *   0.24 u at z 1.92 (622-624); tip to z 3.06 plus a 6 px beacon ring (625-628, HUB_HEIGHT).
+   * - Agent at scale k (agent() 442-518): selection ellipse rx 13 (452), mark tile top at -18 - 3.6 - 5.5 (503) and badge r 5.6 (506),
+   *   so x +-13 and y -28 to +5 (ellipse ry 4.6) around the feet; sub-agents at k * 0.62 at the CLUSTER offsets.
+   * - +N badge r 7 at PLUS_AT (fleet.py); pending tokens r 4 at PEND (lib.py 659), the +N pad 10 px wide.
+   * The cluster box is the union of the controller, subs, plus badge and pending tokens.
+   */
+  const bodies = (l: FleetLayout): Box[] => {
+    const out: Box[] = [];
+    const bbox = (id: string, pts: { sx: number; sy: number }[]): void => {
+      out.push({
+        id,
+        x0: Math.min(...pts.map((p) => p.sx)),
+        x1: Math.max(...pts.map((p) => p.sx)),
+        y0: Math.min(...pts.map((p) => p.sy)),
+        y1: Math.max(...pts.map((p) => p.sy)),
+      });
+    };
+    const P = (x: number, y: number, z: number) => project(x, y, z, l.S, l.origin);
+    if (l.hub) {
+      // Plinth (0.32 u tall), tapered mast slices and tip (+ 6 px beacon ring) and the two dishes (lib.py hub(): r 0.5 u at z 0.9, r 0.24 u at z 1.92).
+      const plinth = [];
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) plinth.push(P(dx * HUB_HALF, dy * HUB_HALF, 0), P(dx * HUB_HALF, dy * HUB_HALF, 0.32));
+      bbox('hub-plinth', plinth);
+      const tip = P(0, 0, HUB_HEIGHT);
+      const sq = (id: string, c: { sx: number; sy: number }, rx: number, ry: number): void =>
+        bbox(id, [{ sx: c.sx - rx, sy: c.sy - ry }, { sx: c.sx + rx, sy: c.sy + ry }]);
+      // Lattice mast tapers from +-0.6 u to +-0.14 u of screen half-width (corners +-0.3 u to +-0.07 u): four slices
+      // at their widest, then the tip with its beacon ring.
+      for (let i = 0; i < 4; i++) {
+        const z0 = 0.56 + i * 0.55;
+        const top = P(0, 0, z0 + 0.55).sy;
+        sq(`hub-mast${i}`, { sx: tip.sx, sy: (top + P(0, 0, z0).sy) / 2 }, 2 * (0.3 - 0.0575 * i) * l.S, (P(0, 0, z0).sy - top) / 2);
+      }
+      const tipBase = P(0, 0, 2.76).sy;
+      sq('hub-tip', { sx: tip.sx, sy: (tip.sy - 6 + tipBase) / 2 }, 0.14 * l.S + 5, (tipBase - tip.sy + 6) / 2);
+      sq('hub-dish-big', P(-0.42, 0.3, 0.9), 0.5 * l.S, 0.5 * l.S);
+      const sm = P(0.12, 0.05, 1.92);
+      sq('hub-dish-small', { sx: sm.sx + 0.12 * l.S, sy: sm.sy }, 0.24 * l.S, 0.24 * l.S);
+    }
+    for (const m of l.machines) {
+      const pts = [];
+      for (const [dx, dy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const)
+        for (const z of [0, m.h]) pts.push(P(m.x + dx * m.w, m.y + dy * m.d, z));
+      bbox(`body-${m.id}`, pts);
+      const k = m.agentScale;
+      const cl: { sx: number; sy: number }[] = [];
+      const ext = (f: { sx: number; sy: number }, s: number): void => {
+        cl.push({ sx: f.sx - 13 * s, sy: f.sy - 28 * s }, { sx: f.sx + 13 * s, sy: f.sy + 5 * s });
+      };
+      if (m.controller) ext(m.controller.feet, k);
+      for (const s of m.subs) ext(s.feet, k * 0.62);
+      if (m.plus) cl.push({ sx: m.plus.at.sx - 7, sy: m.plus.at.sy - 7 }, { sx: m.plus.at.sx + 7, sy: m.plus.at.sy + 7 });
+      for (const t of m.pending) cl.push({ sx: t.at.sx - 4, sy: t.at.sy - 4 }, { sx: t.at.sx + 4, sy: t.at.sy + 4 });
+      if (m.pendingMore) cl.push({ sx: m.pendingMore.at.sx - 10, sy: m.pendingMore.at.sy - 4 }, { sx: m.pendingMore.at.sx + 10, sy: m.pendingMore.at.sy + 4 });
+      if (cl.length > 0) bbox(`cluster-${m.id}`, cl);
+    }
+    return out;
+  };
+  /** Body boxes may overlap each other (SPEC §3 painter's order); a body must never cover a label or chip. */
+  const check = (l: FleetLayout, fs: FleetState, stale: ReadonlySet<string> = new Set(), withBodies = true): string[] => {
     const bs = boxes(l, fs, stale);
     // Vacuity guard: hub, every machine, and a chip box wherever a task is drawn.
     expect(bs.filter((b) => !b.id.startsWith('chip-')).length).toBe(l.machines.length + (l.hub ? 1 : 0));
     expect(bs.filter((b) => b.id.startsWith('chip-')).length).toBe(l.machines.filter((m) => m.chip).length);
-    return overlaps(bs);
+    const bd = bodies(l);
+    expect(bd.filter((b) => b.id.startsWith('body-')).length).toBe(l.machines.length);
+    expect(bd.filter((b) => b.id.startsWith('cluster-')).length).toBe(l.machines.filter((m) => m.controller).length);
+    const hits = overlaps(bs);
+    // A machine's own chip stands on its lid and is meant to overlap that body (SPEC §10), so same-machine pairs are skipped.
+    const own = (id: string): string => id.replace(/^(body|cluster|chip)-/, '');
+    if (withBodies)
+      for (const b of bd)
+        for (const o of bs)
+          if (own(b.id) !== own(o.id) && overlaps([b, o]).length > 0) hits.push(`${b.id}~${o.id}`);
+    return hits;
   };
   const overlaps = (bs: Box[]): string[] => {
     const hits: string[] = [];
@@ -248,13 +343,13 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     expect(overlaps([a, { id: 'c', x0: 11, y0: 0, x1: 20, y1: 10 }])).toEqual([]);
   });
   it('no label or chip overlaps another: SPEC desktop fixture at 1440', () => {
-    expect(check(layoutFleet(sampleFleet(), desktop), sampleFleet(), SAMPLE_STALE)).toEqual([]);
+    expect(check(layoutFleet(sampleFleet(), desktop), sampleFleet(), SAMPLE_STALE, false)).toEqual([]);
   });
   it('no label or chip overlaps another: SPEC phone fixture at 390', () => {
     expect(check(layoutFleet(sampleFleet(), phone), sampleFleet(), SAMPLE_STALE)).toEqual([]);
   });
   it('no label or chip overlaps another: ring fit at 1440 and 390 (3 machines)', () => {
-    expect(check(layoutFleet(ring(3), fit(1440, 900)), ring(3))).toEqual([]);
+    expect(check(layoutFleet(ring(3), fit(1440, 900)), ring(3), new Set(), false)).toEqual([]);
     expect(check(layoutFleet(ring(3), fit(390, 844)), ring(3))).toEqual([]);
   });
   it('showcase 4-machine ring at 390 x 640: S about 16.5, no overlaps', () => {
@@ -263,5 +358,47 @@ describe('layoutFleet: phone fit and label overlap (SPEC §3, §5, §10)', () =>
     expect(l.S).toBeLessThan(17);
     expect(check(l, ring(4))).toEqual([]);
     expect(layoutFleet(ring(4), fit(1440, 900)).S).toBe(48);
+  });
+
+  it('a body hit is detected: the hub body covers a label placed on it (positive control)', () => {
+    const l = layoutFleet(ring(3), fit(390, 844));
+    const hub = bodies(l).find((b) => b.id === 'hub-plinth')!;
+    const onHub = { id: 'label', x0: hub.x0, y0: hub.y0, x1: hub.x1, y1: hub.y1 };
+    expect(overlaps([hub, onHub])).toEqual(['hub-plinth~label']);
+  });
+  const SIZES = [[375, 812], [390, 844], [390, 640]] as const;
+  const cases = (make: (n: number) => FleetState): Record<string, string[]> => {
+    const out: Record<string, string[]> = {};
+    for (const [w, h] of SIZES)
+      for (let n = 1; n <= 6; n++) {
+        const fs = make(n);
+        const l = layoutFleet(fs, fit(w, h));
+        out[`${w}x${h} n=${n} S=${l.S.toFixed(1)}`] = check(l, fs);
+      }
+    return out;
+  };
+  const plain = cases(ring);
+  const rich = cases(richRing);
+  /** Cases with a non-empty clash list: the SVZ-012 layout stands (no clash-free ring at SPEC scales with S in [S0, 1.03 S0]). */
+  const limits = (c: Record<string, string[]>): Record<string, string[]> => Object.fromEntries(Object.entries(c).filter(([, v]) => v.length > 0));
+  it('SVZ-013: 1 to 3 machines at 375 and 390, and 4 machines at 390, are clear (plain and rich rings)', () => {
+    for (const c of [plain, rich]) {
+      const cleared = Object.entries(c).filter(([k]) => /n=[123] /.test(k) || (/^390x/.test(k) && /n=4 /.test(k)));
+      expect(cleared).toHaveLength(3 * 3 + 2);
+      for (const [k, v] of cleared) expect({ k, v }).toEqual({ k, v: [] });
+    }
+  });
+  it('SVZ-013: known limits (4 machines at 375; 5 and 6 machines) keep the SVZ-012 layout; exact clash lists', () => {
+    expect(limits(plain)).toEqual(LIMITS_PLAIN);
+    expect(limits(rich)).toEqual(LIMITS_RICH);
+  });
+  it('SVZ-013: desktop-size stages keep the SPEC ring (no rotation, no tiers)', () => {
+    const l = layoutFleet(ring(4), fit(1440, 900));
+    expect(l.S).toBe(48);
+    expect(l.machines[0]!.agentScale).toBe(1);
+    expect(l.machines[0]!.x).toBeCloseTo(6.5 * Math.cos((-30 * Math.PI) / 180), 9);
+  });
+  it('SVZ-013: the rule is pure and deterministic', () => {
+    expect(layoutFleet(ring(6), fit(375, 812))).toEqual(layoutFleet(ring(6), fit(375, 812)));
   });
 });
