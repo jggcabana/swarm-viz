@@ -103,14 +103,14 @@ export interface MachineLayout {
   readonly anchor: ScreenPoint;
   readonly nameAnchor: ScreenPoint;
   readonly stateAnchor: ScreenPoint;
-  readonly controller?: AgentPlacement;
+  readonly controller: AgentPlacement | undefined;
   readonly subs: readonly AgentPlacement[];
-  readonly plus?: PlusPlacement;
+  readonly plus: PlusPlacement | undefined;
   readonly pending: readonly PendingToken[];
   /** Overflow of pending tokens past the cap. */
-  readonly pendingMore?: { readonly count: number; readonly at: ScreenPoint };
+  readonly pendingMore: { readonly count: number; readonly at: ScreenPoint } | undefined;
   /** Task chip anchor (44.5 px above the controller's feet), when the controller holds a drawn task. */
-  readonly chip?: { readonly taskId: EntityId; readonly at: ScreenPoint };
+  readonly chip: { readonly taskId: EntityId; readonly at: ScreenPoint } | undefined;
 }
 
 export interface HubLayout {
