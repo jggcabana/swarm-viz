@@ -2,7 +2,7 @@
 updated: 2026-12-06   by: commander
 assignment: none
 branch: main
-state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 running: SVZ-006 MOTION merged; SVZ-005 RENDER and SVZ-007 RELAY implementing. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
+state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2: SVZ-005 and SVZ-006 merged; SVZ-007 RELAY in re-review. Wave-3 briefs ready (SVZ-008, SVZ-009, DCK-031 in swarm-deck at 3dc1b6f, local).
 
 ## Next (in order)
 
@@ -29,6 +29,11 @@ state: Wave 1 merged (SVZ-001 to SVZ-004, main 8cfefa1, pushed). Wave 2 running:
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-005 RENDER merged** after one rework round (`reviewer-deep` REWORK, then ACCEPT). `createViz(host, sceneFactory, options, deps?)` and `createFleetScene(deps?)` default to the real SVZ-006 token parser and planner; the scene uses `fleet/motion/running.ts`. Exports wired: `createViz`, `VizDeps`, `createFleetScene`, `FleetSceneDeps`, `patch`, and `@swarmviz/core/styles.css`. Diff about 2266 lines excluding evidence (1.74x of 1300), grown mostly by review fixes; the card stayed in this brief (reviewer concurred). The handoff's lines on test count, required deps and uncancelled motion predate the rework; the code and this log are authoritative.
+  - Folded into SVZ-011 (scope amended, expected_diff 380): the card shows ` · simulated` for simulated usage; the header falls back to the structural role word, not the agent label; a stale comment in create-viz.ts.
+  - Open (P3): the runtime imports the token parser from `fleet/motion/tokens.ts`; move it to a neutral module when a second scene arrives.
+  - NOT verified: real-browser behaviour (frame pacing, observers, the CSS busy animation) and pixel comparison with reference/. SVZ-009's showcase is the first real-browser check.
 
 - **2026-12-06: SVZ-005 RENDER and SVZ-007 RELAY: REWORK from `reviewer-deep`.**
   - SVZ-005: a no-op, fenced or duplicate event still played motion (P1, would animate a superseded attempt); motion-mode switches left walkers travelling; restyle skipped relayout; test gaps (busy-only loop, CSS); card mark not 2x. Card kept in this brief (reviewer concurred; splitting costs more than it saves); the 1.6x overrun past the brief's split rule is logged as a process deviation. The implementer also does the merge wiring (optional deps defaulting to the real SVZ-006 planner and token parser; the scene's duplicate running set is removed). Absent task renders unknown in the card, not "none".
