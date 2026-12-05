@@ -10,12 +10,12 @@ export function ReplayStage({ initial = 'fleet', height = 440 }: { initial?: str
   const handle = useRef<VizHandle<FleetOptions> | null>(null);
   const r = useReplay(key, handle);
   const options = useMemo(() => ({ now: r.now, motion: 'auto' as const }), [r.now]);
-  const elapsed = (r.clockMs - r.startMs - 1) / 1000;
+  const elapsed = (r.clockMs - r.startMs) / 1000;
   return (
     <div className="space-y-2">
       <div className="mono flex flex-wrap items-center gap-3 text-[11px] text-[var(--svz-ink-2)]">
         <Button onClick={r.toggle} aria-pressed={r.playing}>
-          {r.playing ? 'Pause' : r.done ? 'Replay finished' : 'Play recording'}
+          {r.playing ? 'Pause' : r.done ? 'Play again' : 'Play recording'}
         </Button>
         <Button onClick={r.restart}>Restart</Button>
         <Field label="speed">

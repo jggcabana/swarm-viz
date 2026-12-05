@@ -6,7 +6,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import type { FleetData, FleetOptions, VizHandle } from '@swarmviz/core';
 import { createRelayAdapter } from '@swarmviz/relay';
-import type { RelayDiagnostic } from '@swarmviz/relay';
+import type { RelayAdapter, RelayDiagnostic } from '@swarmviz/relay';
 import fleetRun from '../../../packages/relay/fixtures/recordings/fleet.json';
 import recoveryRun from '../../../packages/relay/fixtures/recordings/recovery.json';
 
@@ -34,7 +34,7 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
   const clock = useRef(start);
   const next = useRef(0);
   const diagnostics = useRef<RelayDiagnostic[]>([]);
-  const adapter = useRef(createRelayAdapter({ onDiagnostic: (d) => diagnostics.current.push(d) }));
+  const adapterRef = useRef<RelayAdapter | null>(null);\n  const adapter = (): RelayAdapter => (adapterRef.current ??= createRelayAdapter({ onDiagnostic: (d) => diagnostics.current.push(d) }));
   const [playing, setPlaying] = useState(false);
   const [speed, setSpeed] = useState<number>(1);
   const [, setTick] = useState(0);
@@ -46,7 +46,7 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
     clock.current = start;
     next.current = 0;
     diagnostics.current = [];
-    adapter.current.reset();
+    adapter().reset();
     handle.current?.setData(empty);
     setPlaying(false);
     setTick((n) => n + 1);
@@ -67,7 +67,7 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
       clock.current = Math.min(clock.current + dt, end);
       const due = [];
       while (next.current < rec.events.length && (times[next.current] ?? Infinity) <= clock.current) {
-        due.push(...adapter.current.ingest(rec.events[next.current]));
+        due.push(...adapter().ingest(rec.events[next.current]));
         next.current += 1;
       }
       if (due.length > 0) handle.current?.push(...due);
@@ -86,12 +86,12 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
     done: next.current >= rec.events.length,
     applied: next.current,
     total: rec.events.length,
-    cursor: adapter.current.cursor.sequence,
+    cursor: adapter().cursor.sequence,
     diagnostics: diagnostics.current,
     playing,
     speed,
     setSpeed,
-    toggle: () => setPlaying((p) => !p),
+    toggle: () => {\n      if (next.current >= rec.events.length) {\n        restart();\n        setPlaying(true);\n      } else setPlaying((p) => !p);\n    },
     restart,
   };
 }
