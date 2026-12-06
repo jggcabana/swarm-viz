@@ -36,6 +36,14 @@ export default defineConfig({
           include: ['src/**/*.spec.ts'],
         },
       },
+      {
+        test: {
+          name: 'scripts',
+          root: 'scripts',
+          environment: 'node',
+          include: ['**/*.spec.ts'],
+        },
+      },
     ],
   },
 });
