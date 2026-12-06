@@ -1,7 +1,8 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react';
+import { forwardRef } from 'react';
 import type { ReactNode } from 'react';
-import { createViz } from '@swarmviz/core';
-import type { FleetData, VizHandle, VizOptions } from '@swarmviz/core';
+import { fleetModel } from '@swarmviz/core';
+import type { EntityRef, FleetData, FleetEvent, FleetState, VizHandle, VizOptions } from '@swarmviz/core';
+import { SwarmViz } from '@swarmviz/react';
 import { createMachineStrip } from './machineStrip';
 
 export interface MachineStripProps {
@@ -13,36 +14,9 @@ export interface MachineStripProps {
   caption?: ReactNode;
 }
 
-/**
- * React glue written outside the library: @swarmviz/react only wraps Fleet, so a custom scene mounts
- * itself with createViz in an effect (finding F1).
- */
+/** The strip mounted with the generic `<SwarmViz>` wrapper: no effect glue of its own (ADR 0006). */
 export const MachineStrip = forwardRef<VizHandle | null, MachineStripProps>(function MachineStrip(props, ref) {
   const { label, data, options, height = 220, caption } = props;
-  const host = useRef<HTMLDivElement>(null);
-  const handle = useRef<VizHandle | null>(null);
-  const latest = useRef({ data, options });
-  latest.current = { data, options };
-  useImperativeHandle(ref, () => handle.current as VizHandle, []);
-
-  useEffect(() => {
-    const el = host.current;
-    if (!el) return;
-    const h = createViz(el, createMachineStrip, { ...latest.current.options });
-    h.setData(latest.current.data);
-    handle.current = h;
-    return () => {
-      h.dispose();
-      handle.current = null;
-    };
-  }, []);
-  useEffect(() => {
-    handle.current?.setData(data);
-  }, [data]);
-  useEffect(() => {
-    if (options) handle.current?.setOptions(options);
-  }, [options]);
-
   return (
     <figure className="m-0 border border-[var(--svz-edge-2)] bg-[var(--svz-ground)] text-[var(--svz-ink)] rounded-[2px]" data-testid="stage">
       <div className="relative" style={{ height }}>
@@ -52,7 +26,15 @@ export const MachineStrip = forwardRef<VizHandle | null, MachineStripProps>(func
         >
           {label}
         </span>
-        <div ref={host} className="absolute inset-0" data-testid="strip-host" />
+        <SwarmViz<object, FleetData, FleetState, FleetEvent, EntityRef>
+          ref={ref as never}
+          scene={createMachineStrip}
+          model={fleetModel}
+          data={data}
+          options={options}
+          ssrRole="img"
+          className="absolute inset-0"
+        />
       </div>
       {caption ? <figcaption className="mono border-t border-[var(--svz-edge)] px-2 py-1 text-[10px] text-[var(--svz-ink-2)]">{caption}</figcaption> : null}
     </figure>
