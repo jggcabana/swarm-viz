@@ -24,8 +24,8 @@ export const RECORDINGS: Record<string, Recording> = {
  * Owner direction (2026-12-06): the site says once that every fleet on it is a demo, so no 'simulated'
  * concept appears on it. The recordings themselves are read-only upstream copies and flag their
  * simulated telemetry, so the showcase drops that flag here, after the relay adapter and before the
- * viz: the machine and heartbeat flags, the usage flag, and the trailing "(simulated)" in a verbatim
- * runtime label. Nothing else is changed. The library keeps its SIMULATED tag for real hosts.
+ * viz: the machine and heartbeat flags, the usage flag, and the "(simulated)" note in a verbatim
+ * runtime label or message summary. Nothing else is changed. The library keeps its SIMULATED tag for real hosts.
  */
 export function dropSimulated(events: readonly FleetEvent[]): FleetEvent[] {
   return events.map((e): FleetEvent => {
@@ -46,9 +46,19 @@ export function dropSimulated(events: readonly FleetEvent[]): FleetEvent[] {
       if (agent.runtimeLabel !== undefined) agent.runtimeLabel = agent.runtimeLabel.replace(/\s*\(simulated\)$/i, '');
       return { ...e, agent };
     }
+    if (e.type === 'message' && e.message.summary !== undefined) {
+      return { ...e, message: { ...e.message, summary: e.message.summary.replace(/\s*\(simulated\)/gi, '') } };
+    }
     return e;
   });
 }
+
+/**
+ * The recordings' own label ends with a provenance note such as "(REL-018 fleet; simulated workers)".
+ * Same owner direction as dropSimulated: the site-wide disclosure already says every fleet is a demo, so
+ * the shown source drops the "; simulated …" clause and keeps the run, commit and scenario verbatim.
+ */
+export const siteSource = (label: string): string => label.replace(/;\s*simulated[^;)]*/gi, '');
 
 export const SPEEDS = [0.5, 1, 2, 4] as const;
 const TICK_MS = 50;
@@ -70,7 +80,8 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
   const [speed, setSpeed] = useState<number>(1);
   const [, setTick] = useState(0);
 
-  const empty = useMemo<FleetData>(() => ({ machines: [], source: rec.metadata.label, synthetic: false }), [rec]);
+  const source = siteSource(rec.metadata.label);
+  const empty = useMemo<FleetData>(() => ({ machines: [], source, synthetic: false }), [source]);
   const now = useCallback(() => clock.current, []);
 
   const restart = useCallback(() => {
@@ -110,7 +121,7 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
 
   return {
     label: 'demo · recorded run' as const,
-    source: rec.metadata.label,
+    source,
     empty,
     now,
     clockMs: clock.current,

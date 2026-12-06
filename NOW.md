@@ -6,7 +6,7 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 
 ## Next (in order)
 
-0. **Owner gate: publication (npm and Pages).** SVZ-016 and SVZ-017 merged on 2026-12-06. The case is in `docs/handoffs/PUBLICATION-CASE.md`; nothing is published. Recommended first follow-up: a hero phone fit (SVZ-017 P2 finding). Parked: DCK-031 (swarm-deck, local 3dc1b6f, Deck sol-worker model); phone known limits at 5 and 6 machines (owner SPEC call on chip-over-body); SVZ-010 sub-agent task switch as `lease`; `+N` count draw key. Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
+0. **Owner gate: Pages visibility.** Pages is ready, but GitHub refuses it for this private repo on the current plan. The owner chooses: make the repo public (pre-public checks pass), or upgrade the plan. Then add the `push` trigger to `pages.yml`, dispatch it, and check the URL logged out. npm is deferred by the owner. Recommended next: a hero phone fit (SVZ-017 P2 finding). Parked: DCK-031 (swarm-deck, local 3dc1b6f, Deck sol-worker model); phone known limits at 5 and 6 machines (owner SPEC call on chip-over-body); SVZ-010 sub-agent task switch as `lease`; `+N` count draw key. Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
 
 1. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
 2. **Wave 2:**
@@ -31,6 +31,20 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06 (owner): GitHub Pages first, npm not yet.** The showcase builds for Pages: vite `base: './'` with hash routing, so it serves from `/swarm-viz/` with no SPA fallback. The registry is built before `vite build`, so `dist/r/` ships; before, it landed in `public/r` after the bundle was copied. `.github/workflows/pages.yml` runs typecheck, test, build and deploy-pages.
+  - **Blocked on the owner:** enabling Pages returned HTTP 422, 'Your current plan does not support GitHub Pages for this repository'. The repo is private on a plan without private Pages. The options are to make `jggcabana/swarm-viz` public, or to upgrade the plan; the upgrade costs money, a hard gate. The workflow is manual-only until then, so pushes stay green.
+  - **Pre-public checks done:**
+    - full-history gitleaks: 106 commits, no leaks;
+    - all 129 commits are authored and committed as the noreply identity;
+    - no personal emails or local paths in tracked files.
+  - Local Pages preview (`vite preview --base /swarm-viz/`, launch config `swarmviz-pages-preview`): all 9 pages render, the registry serves at `./r/fleet.json`, and there are no console errors.
+  - **Defect found and fixed (P2, test gap):** the showcase vitest `include` matched only `*.spec.tsx`, so SVZ-017's `splash/heroScript.spec.ts` and `splash/replay.spec.ts` never ran. The '436 tests' count missed them, and so did the worker, the reviewer and the commander. With the include widened (`*.spec.ts` too), the replay spec failed: recorded message summaries carry 'tests pass (simulated)'. Also, the replay caption showed the recording label's '; simulated workers'.
+  - Fixed in `replay.ts`: `dropSimulated` strips '(simulated)' from message summaries, and `siteSource` drops the '; simulated …' clause from the shown label. Both are spec-tested.
+  - Browser proof: both recordings play to the end (146/146 and 97/97), and a text, aria-label and SVG scan of all 9 pages finds no 'simulat'.
+  - Tests: 45 files, 471 passing.
+  - Lesson: check that new spec files are actually collected (the file count, not only the test count).
+  - Reversible.
 
 - **2026-12-06: SVZ-016 GENERIC-RUNTIME merged** (c7c96f0). `reviewer-deep` returned REWORK (5 P2s), then ACCEPT on 5fc00ff. The commander re-ran the gates on each head and on main: typecheck, 464 tests, build, diff --check and scope (39 paths).
   - **What landed:**
