@@ -64,11 +64,11 @@ export function Playground({ theme, onTheme, compact = false }: PlaygroundProps)
       </div>
       <Stage
         ref={handle}
-        label="synthetic"
+        label="demo"
         data={data}
         options={options}
         height={compact ? 360 : 460}
-        caption={`Synthetic machines; editing the form resets the stage. Stage clock is frozen and advances 1 s per pushed event. ${count >= 12 ? 'Density scale applies at 12 machines (SPEC §3). ' : ''}${note}`}
+        caption={`Demo machines; editing the form resets the stage. Stage clock is frozen and advances 1 s per pushed event. ${count >= 12 ? 'Density scale applies at 12 machines (SPEC §3). ' : ''}${note}`}
       />
       <div className="flex flex-wrap gap-2" role="group" aria-label="push events">
         {EVENT_TYPES.map((t) => (
@@ -78,7 +78,7 @@ export function Playground({ theme, onTheme, compact = false }: PlaygroundProps)
       {compact ? null : (
         <table className="mono w-full text-[11px] text-[var(--svz-ink-2)]">
           <thead>
-            <tr className="text-left"><th>#</th><th>form</th><th>status</th><th>simulated</th><th>controller</th><th>sub-agents</th></tr>
+            <tr className="text-left"><th>#</th><th>form</th><th>status</th><th>controller</th><th>sub-agents</th></tr>
           </thead>
           <tbody>
             {specs.slice(0, count).map((s, i) => (
@@ -86,7 +86,6 @@ export function Playground({ theme, onTheme, compact = false }: PlaygroundProps)
                 <td>{i + 1}</td>
                 <td><Select aria-label={`form ${i + 1}`} value={s.form} onChange={(e) => patch(i, { form: e.target.value as MachineForm })}>{FORMS.map((f) => <option key={f}>{f}</option>)}</Select></td>
                 <td><Select aria-label={`status ${i + 1}`} value={s.state} onChange={(e) => patch(i, { state: e.target.value as MachineState })}>{MACHINE_STATES.map((f) => <option key={f}>{f}</option>)}</Select></td>
-                <td><input type="checkbox" aria-label={`simulated ${i + 1}`} checked={s.simulated} onChange={(e) => patch(i, { simulated: e.target.checked })} /></td>
                 <td><Select aria-label={`agent status ${i + 1}`} value={s.agent} onChange={(e) => patch(i, { agent: e.target.value as AgentStatus })}>{AGENT_STATUSES.map((f) => <option key={f}>{f}</option>)}</Select></td>
                 <td><Select aria-label={`sub-agents ${i + 1}`} value={s.subAgents} onChange={(e) => patch(i, { subAgents: Number(e.target.value) })}>{[0, 1, 2, 3, 4].map((n) => <option key={n}>{n}</option>)}</Select></td>
               </tr>
@@ -100,7 +99,7 @@ export function Playground({ theme, onTheme, compact = false }: PlaygroundProps)
 
 export function FleetPage(props: Omit<PlaygroundProps, 'compact'>) {
   return (
-    <Page title="Fleet" lead="The Fleet visualization: a Commander hub, worker machines on a ring and a controller agent per machine. Everything below is a playground over synthetic data, then a recorded run.">
+    <Page title="Fleet" lead="The Fleet visualization: a Commander hub, worker machines on a ring and a controller agent per machine. Everything below is a playground over demo data, then a recorded run.">
       <Playground {...props} />
       <h2 className="text-lg text-[var(--svz-ink)]">Play a recording</h2>
       <ReplayStage />

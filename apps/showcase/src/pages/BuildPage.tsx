@@ -32,8 +32,8 @@ export function BuildPage() {
     });
   };
   return (
-    <Page title="Build your own" lead="A second scene, 'Machine strip', written against the public exports only. It draws the same synthetic fleet as the playground, one row, with no motion.">
-      <MachineStrip ref={handle} label="synthetic" data={HERO} options={options} caption="Synthetic data. The button pushes one machine-upsert at shelf-mini: the strip re-renders its state label." />
+    <Page title="Build your own" lead="A second scene, 'Machine strip', written against the public exports only. It draws the same demo fleet as the playground, one row, with no motion.">
+      <MachineStrip ref={handle} label="demo" data={HERO} options={options} caption="Demo data. The button pushes one machine-upsert at shelf-mini: the strip re-renders its state label." />
       <Button onClick={push}>Push machine-upsert: toggle shelf-mini online / offline</Button>
       <h2 className="text-lg font-medium">Source</h2>
       <Code>{source}</Code>

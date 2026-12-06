@@ -4,7 +4,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import type { FleetData, FleetOptions, VizHandle } from '@swarmviz/core';
+import type { FleetData, FleetEvent, FleetOptions, VizHandle } from '@swarmviz/core';
 import { createRelayAdapter } from '@swarmviz/relay';
 import type { RelayAdapter, RelayDiagnostic } from '@swarmviz/relay';
 import fleetRun from '../../../packages/relay/fixtures/recordings/fleet.json';
@@ -19,6 +19,36 @@ export const RECORDINGS: Record<string, Recording> = {
   fleet: fleetRun as unknown as Recording,
   recovery: recoveryRun as unknown as Recording,
 };
+
+/**
+ * Owner direction (2026-12-06): the site says once that every fleet on it is a demo, so no 'simulated'
+ * concept appears on it. The recordings themselves are read-only upstream copies and flag their
+ * simulated telemetry, so the showcase drops that flag here, after the relay adapter and before the
+ * viz: the machine and heartbeat flags, the usage flag, and the trailing "(simulated)" in a verbatim
+ * runtime label. Nothing else is changed. The library keeps its SIMULATED tag for real hosts.
+ */
+export function dropSimulated(events: readonly FleetEvent[]): FleetEvent[] {
+  return events.map((e): FleetEvent => {
+    if (e.type === 'heartbeat') {
+      const { simulated: _s, ...rest } = e;
+      return rest;
+    }
+    if (e.type === 'machine-upsert') {
+      const { simulated: _s, ...machine } = e.machine;
+      return { ...e, machine };
+    }
+    if (e.type === 'agent-upsert') {
+      const agent = { ...e.agent };
+      if (agent.usage !== undefined) {
+        const { simulated: _s, ...u } = agent.usage;
+        agent.usage = u;
+      }
+      if (agent.runtimeLabel !== undefined) agent.runtimeLabel = agent.runtimeLabel.replace(/\s*\(simulated\)$/i, '');
+      return { ...e, agent };
+    }
+    return e;
+  });
+}
 
 export const SPEEDS = [0.5, 1, 2, 4] as const;
 const TICK_MS = 50;
@@ -68,7 +98,7 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
       clock.current = Math.min(clock.current + dt, end);
       const due = [];
       while (next.current < rec.events.length && (times[next.current] ?? Infinity) <= clock.current) {
-        due.push(...adapter().ingest(rec.events[next.current]));
+        due.push(...dropSimulated(adapter().ingest(rec.events[next.current])));
         next.current += 1;
       }
       if (due.length > 0) handle.current?.push(...due);
@@ -79,7 +109,8 @@ export function useReplay(key: string, handle: RefObject<VizHandle<FleetOptions>
   }, [playing, speed, end, rec, times, handle]);
 
   return {
-    label: rec.metadata.label,
+    label: 'demo · recorded run' as const,
+    source: rec.metadata.label,
     empty,
     now,
     clockMs: clock.current,

@@ -7,7 +7,8 @@ import { AgentPage } from './pages/AgentPage';
 import { BuildPage } from './pages/BuildPage';
 import { FleetPage } from './pages/FleetPage';
 import { MachinePage } from './pages/MachinePage';
-import { AccessibilityPage, MotionPage, OverviewPage, RelayPage, ThemingPage } from './pages/OtherPages';
+import { AccessibilityPage, MotionPage, RelayPage, ThemingPage } from './pages/OtherPages';
+import { LandingPage } from './pages/LandingPage';
 import { AGENT_STATUSES, MACHINE_STATES } from './data/synthetic';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -30,7 +31,7 @@ function mount(el: ReactElement): HTMLElement {
 
 const noop = () => undefined;
 const cases: [string, () => ReactElement][] = [
-  ['overview', () => <OverviewPage go={noop} />],
+  ['overview', () => <LandingPage />],
   ['fleet', () => <FleetPage theme="dark" onTheme={noop} />],
   ['machine', () => <MachinePage />],
   ['agent', () => <AgentPage />],
@@ -46,9 +47,23 @@ describe('showcase pages', () => {
     const host = mount(make());
     expect(host.querySelector('h1')).not.toBeNull();
     for (const label of host.querySelectorAll('[data-testid="stage-label"]')) {
-      expect(label.textContent).toMatch(/^(synthetic|Recorded Relay run)/);
+      expect(label.textContent).toMatch(/^demo( · recorded run)?$/);
     }
     expect(host.textContent).not.toMatch(/SAMPLE DATA/);
+  });
+
+  it('shows the site-wide demo disclosure', () => {
+    const host = mount(<App />);
+    expect(host.querySelector('[data-testid="demo-disclosure"]')?.textContent).toBe(
+      'Every fleet on this site is a demo: synthetic data or replayed recordings. Nothing here is live.',
+    );
+  });
+
+  it('landing page has the hero stage and three build-upon blocks', () => {
+    const host = mount(<LandingPage />);
+    expect(host.querySelector('[data-testid="hero"] [data-testid="stage-label"]')?.textContent).toBe('demo');
+    expect(host.querySelectorAll('[data-testid="build-block"]')).toHaveLength(3);
+    expect(host.querySelector('a[href="#build"]')).not.toBeNull();
   });
 
   it('covers every page in the nav', () => {
@@ -69,7 +84,7 @@ describe('showcase pages', () => {
 
   it('relay page labels the recording and shows the replay clock', () => {
     const host = mount(<RelayPage />);
-    expect(host.querySelector('[data-testid="stage-label"]')?.textContent).toMatch(/^Recorded Relay run/);
+    expect(host.querySelector('[data-testid="stage-label"]')?.textContent).toBe('demo · recorded run');
     expect(host.querySelector('[data-testid="replay-clock"]')?.textContent).toMatch(/replay clock/);
   });
 });

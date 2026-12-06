@@ -2,12 +2,11 @@
 import type { AgentStatus } from '@swarmviz/core';
 import type { MachineState } from './synthetic';
 
-export const MACHINE_TEXT: Record<MachineState | 'simulated', string> = {
+export const MACHINE_TEXT: Record<MachineState, string> = {
   online: 'solid faces, filled LED, filled-dot label, dashed road',
   stale: 'top face hatched, hollow ring LED, clock label, dotted road',
   offline: 'ground-filled faces, no LED, power label, dotted road',
   unknown: 'dashed outline, no lid, dashed ring and ? label, dotted road',
-  simulated: 'dotted side faces and a SIMULATED tag; combines with any state',
 };
 
 export const AGENT_TEXT: Record<AgentStatus, string> = {
