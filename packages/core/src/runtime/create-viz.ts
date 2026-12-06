@@ -2,7 +2,7 @@
  * createViz (ADR 0006): the public entry. The domain comes in through `deps.model`; when it is absent the
  * Fleet model is used, so Fleet code is unchanged. The engine itself (engine.ts) knows no domain.
  */
-import { parseMotionTokens } from '../fleet/motion/tokens.js';
+import { parseMotionTokens } from './motion-tokens.js';
 import { fleetModel } from '../fleet/scene/model.js';
 import type { EntityRef, FleetData, FleetEvent, FleetState } from '../model/types.js';
 import { createVizEngine } from './engine.js';

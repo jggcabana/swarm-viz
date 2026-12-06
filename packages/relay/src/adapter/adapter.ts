@@ -369,9 +369,10 @@ export function createRelayAdapter(options: RelayAdapterOptions = {}): RelayAdap
       if (!hold) continue;
       const shownElsewhere = [...chip].some(([, c]) => c.taskId === e.taskId) || [...subChip].some(([sub, t]) => t === e.taskId && sub !== agentId);
       if (shownElsewhere) continue;
-      const had = subChip.has(agentId);
+      const before = subChip.get(agentId);
       subChip.set(agentId, e.taskId);
-      out.push(had ? taskUpsert(at, agentId, hold, machineId, controllerId) : leaseEvent(at, agentId, hold));
+      // A new chip, or a switch to a different live task, is a lease (so the chip arrives); only a repeat of the same task is an upsert.
+      out.push(before === e.taskId ? taskUpsert(at, agentId, hold, machineId, controllerId) : leaseEvent(at, agentId, hold));
     }
   }
 
