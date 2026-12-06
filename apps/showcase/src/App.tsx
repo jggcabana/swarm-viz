@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import type { ReactElement } from 'react';
-import { OverviewPage, MotionPage, ThemingPage, AccessibilityPage, RelayPage } from './pages/OtherPages';
+import { MotionPage, ThemingPage, AccessibilityPage, RelayPage } from './pages/OtherPages';
+import { LandingPage } from './pages/LandingPage';
 import { FleetPage } from './pages/FleetPage';
 import { MachinePage } from './pages/MachinePage';
 import { AgentPage } from './pages/AgentPage';
@@ -9,6 +10,9 @@ import { Button } from './ui';
 
 export const PAGES = ['overview', 'fleet', 'machine', 'agent', 'motion', 'theming', 'accessibility', 'relay', 'build'] as const;
 type PageId = (typeof PAGES)[number];
+
+/** The one site-wide disclosure: always visible in the sticky header. */
+export const DISCLOSURE = 'Every fleet on this site is a demo: synthetic data or replayed recordings. Nothing here is live.';
 
 const fromHash = (): PageId => {
   const h = window.location.hash.slice(1);
@@ -32,7 +36,7 @@ export function App() {
   }, [theme]);
 
   const pages: Record<PageId, ReactElement> = {
-    overview: <OverviewPage go={(p) => setPage(p as PageId)} />,
+    overview: <LandingPage />,
     fleet: <FleetPage theme={theme} onTheme={setTheme} />,
     machine: <MachinePage />,
     agent: <AgentPage />,
@@ -45,7 +49,8 @@ export function App() {
 
   return (
     <div className="min-h-screen bg-[var(--svz-ground)] text-[var(--svz-ink)]">
-      <header className="flex flex-wrap items-center gap-3 border-b border-[var(--svz-edge)] px-4 py-2">
+      <header className="sticky top-0 z-20 border-b border-[var(--svz-edge)] bg-[var(--svz-ground)]">
+      <div className="flex flex-wrap items-center gap-3 px-4 py-2">
         <strong className="mono text-[13px]">SwarmViz</strong>
         <nav aria-label="Pages" className="mono flex flex-wrap gap-3 text-[12px]">
           {PAGES.map((p) => (
@@ -55,6 +60,10 @@ export function App() {
           ))}
         </nav>
         <Button className="ml-auto" onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}>Theme: {theme}</Button>
+      </div>
+      <p data-testid="demo-disclosure" className="mono border-t border-[var(--svz-edge)] px-4 py-1 text-[11px] text-[var(--svz-ink-2)]">
+        {DISCLOSURE}
+      </p>
       </header>
       <main>{pages[page]}</main>
     </div>

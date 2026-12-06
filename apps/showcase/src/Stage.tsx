@@ -4,9 +4,11 @@ import { SwarmFleet } from '@swarmviz/react';
 import type { SwarmFleetOptions } from '@swarmviz/react';
 import type { FleetData, FleetOptions, VizHandle } from '@swarmviz/core';
 
+export type StageLabel = 'demo' | 'demo · recorded run';
+
 export interface StageProps {
-  /** Required honesty label: 'synthetic' or 'Recorded Relay run ...'. Shown on the stage. */
-  label: string;
+  /** Required stage label: 'demo' or 'demo · recorded run'. Shown on the stage. */
+  label: StageLabel;
   data: FleetData;
   options?: SwarmFleetOptions;
   height?: number;
@@ -17,7 +19,7 @@ export interface StageProps {
 
 export const Stage = forwardRef<VizHandle<FleetOptions>, StageProps>(function Stage(props, ref) {
   const { label, data, options, height = 360, theme, caption } = props;
-  const recorded = label.startsWith('Recorded Relay run');
+  const recorded = label === 'demo · recorded run';
   const scope = theme ? `svz svz-${theme}` : '';
   return (
     <figure

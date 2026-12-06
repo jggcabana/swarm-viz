@@ -13,7 +13,7 @@ export function StateCell({ name, text, data }: { name: string; text: string; da
       </h3>
       <div className="grid grid-cols-2 gap-2">
         {(['dark', 'light'] as const).map((theme) => (
-          <Stage key={theme} theme={theme} label={`synthetic · ${theme}`} data={data} options={OPTIONS} height={200} />
+          <Stage key={theme} theme={theme} label="demo" data={data} options={OPTIONS} height={200} />
         ))}
       </div>
     </section>

@@ -10,7 +10,7 @@ const agent = (a: AgentData) =>
 export function AgentPage() {
   const subs: AgentData[] = Array.from({ length: 5 }, (_, k) => ({ id: `s${k}`, label: `sub ${k + 1}`, status: 'busy' }));
   return (
-    <Page title="Agent" lead="Agent statuses (SPEC §7). Each status has a colour, a badge glyph, eyes and a pose, so none depends on colour. Every cell is synthetic and shown in both themes.">
+    <Page title="Agent" lead="Agent statuses (SPEC §7). Each status has a colour, a badge glyph, eyes and a pose, so none depends on colour. Every cell is a demo and shown in both themes.">
       <div className="grid gap-6 lg:grid-cols-2">
         {AGENT_STATUSES.map((s) => (
           <StateCell key={s} name={s} text={AGENT_TEXT[s]} data={agent(controller('c', s, 'anthropic', { activeSubAgents: 0 }))} />

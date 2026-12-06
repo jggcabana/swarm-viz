@@ -8,24 +8,6 @@ import { HERO, NOW } from '../data/synthetic';
 
 const HERO_OPTIONS = { now: () => NOW, motion: 'auto' as const };
 
-export function OverviewPage({ go }: { go: (page: string) => void }) {
-  return (
-    <Page title="SwarmViz" lead="Animated visualizations of machines and agents working together, modeled on the SwarmRelay fleet. Calm by default; every state is also text.">
-      <Stage label="synthetic" data={HERO} options={HERO_OPTIONS} height={380} caption="Three synthetic machines. Nothing here is a real run; recorded runs are labelled 'Recorded Relay run' on the Relay adapter page." />
-      <ul className="mono grid gap-2 text-[12px] text-[var(--svz-ink-2)] sm:grid-cols-2">
-        {['fleet', 'machine', 'agent', 'motion', 'theming', 'accessibility', 'relay'].map((p) => (
-          <li key={p}>
-            <a href={`#${p}`} onClick={() => go(p)} className="underline text-[var(--svz-ink)]">{p}</a>
-          </li>
-        ))}
-      </ul>
-      <Code>{`import '@swarmviz/core/tokens.css';
-import '@swarmviz/core/styles.css';
-import { SwarmFleet } from '@swarmviz/react';`}</Code>
-    </Page>
-  );
-}
-
 const MOTION_ROWS: readonly (readonly string[])[] = [
   ['message', '~2960 ms: the sender walks to the hub, across and to the target, drops the token, walks home'],
   ['message-ack', '1120 ms: check, hold, fade, next pending token slides in'],
@@ -37,7 +19,7 @@ const MOTION_ROWS: readonly (readonly string[])[] = [
 
 export function MotionPage(props: { theme: 'dark' | 'light'; onTheme: (t: 'dark' | 'light') => void }) {
   return (
-    <Page title="Motion" lead="Nothing moves without an event. Pick a motion mode and push events at the synthetic stage; SPEC §12 timings are listed below.">
+    <Page title="Motion" lead="Nothing moves without an event. Pick a motion mode and push events at the demo stage; SPEC §12 timings are listed below.">
       <Playground {...props} compact />
       <table className="mono w-full text-[11px] text-[var(--svz-ink-2)]">
         <tbody>{MOTION_ROWS.map(([a, b]) => <tr key={a}><th className="text-left pr-4 align-top text-[var(--svz-ink)]">{a}</th><td>{b}</td></tr>)}</tbody>
@@ -86,7 +68,7 @@ export function AccessibilityPage() {
   return (
     <Page title="Accessibility" lead="SPEC §14. The stage is a named group (agents and machines are focusable); there is no live region. Every state is legible without colour, and prefers-reduced-motion is honoured through motion: 'auto'.">
       <div ref={root}>
-        <Stage label="synthetic" data={HERO} options={HERO_OPTIONS} height={300} />
+        <Stage label="demo" data={HERO} options={HERO_OPTIONS} height={300} />
       </div>
       <p className="mono text-[11px] text-[var(--svz-ink-2)]" data-testid="describe">Accessible name of the stage: {name || '(reading)'}</p>
       <table className="mono w-full text-[11px] text-[var(--svz-ink-2)]">

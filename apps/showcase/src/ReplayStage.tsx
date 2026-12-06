@@ -44,7 +44,7 @@ export function ReplayStage({ initial = 'fleet', height = 440 }: { initial?: str
         data={r.empty}
         options={options}
         height={height}
-        caption={`Replayed through createRelayAdapter; the stage clock is the replay clock, not wall time. Relay diagnostics: ${r.diagnostics.length}.`}
+        caption={`${r.source}. Replayed through createRelayAdapter; the stage clock is the replay clock, not wall time. Relay diagnostics: ${r.diagnostics.length}.`}
       />
     </div>
   );

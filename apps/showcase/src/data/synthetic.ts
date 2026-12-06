@@ -1,6 +1,6 @@
 /**
- * Hand-built synthetic data. Every stage built from this file is labelled "synthetic" (AGENTS.md,
- * SPEC §15.11). None of it comes from a real run.
+ * Hand-built demo data. Every stage built from this file is labelled "demo" and the site says once that
+ * every fleet on it is a demo (AGENTS.md, SPEC §15.11). None of it comes from a real run.
  */
 import type { AgentData, AgentStatus, FleetData, MachineData, MachineForm, MachineStatus } from '@swarmviz/core';
 
@@ -30,7 +30,6 @@ export const PROVIDERS = ['anthropic', 'openai', 'deepseek', 'qwen', 'google', '
 export interface MachineSpec {
   form: MachineForm;
   state: MachineState;
-  simulated: boolean;
   agent: AgentStatus;
   subAgents: number;
 }
@@ -38,7 +37,6 @@ export interface MachineSpec {
 export const defaultSpec = (i: number): MachineSpec => ({
   form: FORMS[i % FORMS.length] ?? 'box',
   state: 'online',
-  simulated: false,
   agent: i % 3 === 0 ? 'busy' : 'idle',
   subAgents: i % 4 === 1 ? 2 : 0,
 });
@@ -64,7 +62,6 @@ export function machineFrom(i: number, spec: MachineSpec): MachineData {
     form: spec.form,
     status: spec.state === 'stale' ? 'online' : spec.state,
     lastSeenAt: iso(spec.state === 'stale' ? NOW - 6 * 60_000 : NOW),
-    simulated: spec.simulated,
     agents: [controller(`${id}-c`, spec.agent, PROVIDERS[i % PROVIDERS.length], { agents: sub, activeSubAgents: spec.subAgents })],
   };
 }
@@ -93,7 +90,7 @@ export const HERO: FleetData = {
       ],
     },
     { id: 'shelf-mini', form: 'mini', status: 'online', lastSeenAt: iso(NOW), agents: [controller('shelf-c', 'awaiting-approval', 'openai', { activeSubAgents: 0 })] },
-    { id: 'attic-laptop', form: 'slab', status: 'online', simulated: true, lastSeenAt: iso(NOW), agents: [controller('attic-c', 'idle', 'google', { activeSubAgents: 0 })] },
+    { id: 'attic-laptop', form: 'slab', status: 'online', lastSeenAt: iso(NOW), agents: [controller('attic-c', 'idle', 'google', { activeSubAgents: 0 })] },
   ],
   messages: [{ id: 'msg1', from: 'den-tower', to: 'shelf-mini', kind: 'question', sentAt: iso(NOW - 20_000), acked: false, summary: 'synthetic question' }],
 };
