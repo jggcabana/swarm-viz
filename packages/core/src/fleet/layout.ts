@@ -200,10 +200,14 @@ const CORNERS = [
 interface RingAdjust {
   readonly rot: number;
   readonly rScale: number;
+  /** Vertical stretch (SVZ-019): ground y-radius / x-radius of the ring in the screen-aligned ground frame. 1 is the circle. */
+  readonly yScale?: number;
 }
 const SPEC_RING: RingAdjust = { rot: 0, rScale: 1 };
 const RING_SCALES = Array.from({ length: 11 }, (_, i) => 1 + i * 0.05);
 const RING_ROTATIONS = 48;
+/** Vertical stretch candidates (SVZ-019), tried only after every circular candidate failed. Capped at 1.6 (commander ruling). */
+const RING_STRETCHES = [1.15, 1.3, 1.45, 1.6];
 /** Stages narrower than this (px, shorter side) are phone stages: the only ones the clear-label rule adjusts. */
 const PHONE_STAGE = 480;
 /** Hub label sides in preference order: the SPEC position first. */
@@ -225,23 +229,30 @@ export function layoutFleet(state: FleetState, view: LayoutView): FleetLayout {
   if (view.scale !== undefined || view.positions !== undefined || base.S >= MAX_SCALE || n === 0 || n >= DENSITY_MACHINES) return base;
   if (Math.min(view.width, view.height) >= PHONE_STAGE) return base;
   if (clashes(base, state) === 0) return base;
-  let best: FleetLayout | undefined;
-  for (const rScale of RING_SCALES)
-    for (let k = 0; k < RING_ROTATIONS; k++) {
-      // Nearest to the SPEC angle first: 0, +1, -1, +2, ...
-      const step = k === 0 ? 0 : k % 2 === 1 ? (k + 1) / 2 : -k / 2;
-      const ring = layoutRing(state, view, { rot: (step * 360) / n / RING_ROTATIONS, rScale });
-      if (ring.S < base.S || (best !== undefined && ring.S >= best.S)) continue;
-      if (!ring.machines.every((m) => m.anchor.sx >= PADDING && m.anchor.sx <= view.width - PADDING)) continue;
-      for (const side of HUB_LABEL_SIDES) {
-        const l = withHubLabelSide(ring, side);
-        if (l.hub && !inStage(labelBox(l.hub.nameAnchor, 'commander', `hub · ${l.hub.roadCount} roads`), view)) continue;
-        if (clashes(l, state) === 0) {
-          best = l;
-          break;
+  const search = (stretches: readonly (number | undefined)[]): FleetLayout | undefined => {
+    let best: FleetLayout | undefined;
+    for (const yScale of stretches)
+      for (const rScale of RING_SCALES)
+        for (let k = 0; k < RING_ROTATIONS; k++) {
+          // Nearest to the SPEC angle first: 0, +1, -1, +2, ...
+          const step = k === 0 ? 0 : k % 2 === 1 ? (k + 1) / 2 : -k / 2;
+          const ring = layoutRing(state, view, { rot: (step * 360) / n / RING_ROTATIONS, rScale, yScale });
+          if (ring.S < base.S || (best !== undefined && ring.S >= best.S)) continue;
+          if (!ring.machines.every((m) => m.anchor.sx >= PADDING && m.anchor.sx <= view.width - PADDING)) continue;
+          if (yScale !== undefined && !ring.machines.every((m) => m.anchor.sy >= PADDING && m.anchor.sy <= view.height - PADDING)) continue;
+          for (const side of HUB_LABEL_SIDES) {
+            const l = withHubLabelSide(ring, side);
+            if (l.hub && !inStage(labelBox(l.hub.nameAnchor, 'commander', `hub · ${l.hub.roadCount} roads`), view)) continue;
+            if (clashes(l, state) === 0) {
+              best = l;
+              break;
+            }
+          }
         }
-      }
-    }
+    return best;
+  };
+  // Circular candidates first; the vertical stretch is a later tier, used only when none of them is clear.
+  const best = search([undefined]) ?? (view.height > view.width ? search(RING_STRETCHES) : undefined);
   if (best) return best;
   // No fully clear candidate: keep the SPEC ring and S, and move only the hub label to the first side where it is itself clear.
   for (const side of HUB_LABEL_SIDES) {
@@ -294,6 +305,8 @@ type Box = readonly [x0: number, y0: number, x1: number, y1: number];
 interface Owned {
   readonly owner: string;
   readonly box: Box;
+  /** Task chips draw above glyph bodies (SPEC draw order), so a chip over another entity's body is legible (SVZ-019). */
+  readonly chip?: true;
 }
 const hit = (a: Box, b: Box): boolean => a[0] < b[2] && b[0] < a[2] && a[1] < b[3] && b[1] < a[3];
 const around = (cx: number, cy: number, rx: number, ry: number): Box => [cx - rx, cy - ry, cx + rx, cy + ry];
@@ -312,8 +325,9 @@ function labelBox(a: ScreenPoint, name: string, stateText: string | undefined): 
 
 /**
  * Count pairs that would collide: labels and chips against each other, and glyph bodies (SPEC §4 hub, §5 machine,
- * §6/§7 agent cluster; extents from geometry/lib.py at this S) against another entity's labels and chips. A machine's
- * own chip stands on its lid by design, so same-owner pairs are skipped.
+ * §6/§7 agent cluster; extents from geometry/lib.py at this S) against another entity's labels. A chip over a body is
+ * not a clash: chips draw above bodies (SPEC draw order; SVZ-019 ruling). A machine's own chip stands on its lid by
+ * design, so same-owner pairs are skipped.
  */
 function clashes(l: FleetLayout, state: FleetState, only?: string): number {
   const marks: Owned[] = [];
@@ -329,7 +343,7 @@ function clashes(l: FleetLayout, state: FleetState, only?: string): number {
     marks.push({ owner: m.id, box: labelBox(m.nameAnchor, ms?.label ?? m.id, m.showStateLine ? (m.stale ? 'stale · 59m' : (ms?.status ?? 'unknown')) : undefined) });
     if (m.chip) {
       const ref = state.agents.get(m.controller?.agentId ?? '')?.task?.ref ?? m.chip.taskId;
-      marks.push({ owner: m.id, box: around(m.chip.at.sx, m.chip.at.sy, (22 + 5.75 * ref.length) / 2, 7.5) });
+      marks.push({ owner: m.id, box: around(m.chip.at.sx, m.chip.at.sy, (22 + 5.75 * ref.length) / 2, 7.5), chip: true });
     }
     bodies.push({ owner: m.id, box: bounds(CORNERS.flatMap(([dx, dy]) => [P(m.x + dx * m.w, m.y + dy * m.d, 0), P(m.x + dx * m.w, m.y + dy * m.d, m.h)])) });
     // Agent cluster: x +-13, y -28..+5 around the feet (scaled by k); +N badge r 7; pending tokens r 4 (+N pad 10).
@@ -347,7 +361,7 @@ function clashes(l: FleetLayout, state: FleetState, only?: string): number {
   for (let i = 0; i < marks.length; i++) {
     const a = marks[i]!;
     for (let j = i + 1; j < marks.length; j++) if ((only === undefined || a.owner === only || marks[j]!.owner === only) && hit(a.box, marks[j]!.box)) n++;
-    if (only === undefined || a.owner === only) for (const b of bodies) if (b.owner !== a.owner && hit(b.box, a.box)) n++;
+    if (only === undefined || a.owner === only) for (const b of bodies) if (!a.chip && b.owner !== a.owner && hit(b.box, a.box)) n++;
   }
   return n;
 }
@@ -374,11 +388,17 @@ function layoutRing(state: FleetState, view: LayoutView, adj: RingAdjust): Fleet
   const protos: Proto[] = workers.map((m, i) => {
     const fixed = view.positions?.get(m.id);
     const ang = ((-30 + adj.rot + (i * 360) / N) * Math.PI) / 180;
+    // Stretch in the screen-aligned ground frame: a = (x - y) / sqrt2 is screen-x, b = (x + y) / sqrt2 is screen-y.
+    const ya = adj.yScale ?? 1;
+    const ga = R * Math.cos(ang);
+    const gb = R * ya * Math.sin(ang);
+    const gx = ya === 1 ? R * Math.cos(ang) : (ga + gb) * Math.SQRT1_2;
+    const gy = ya === 1 ? R * Math.sin(ang) : (gb - ga) * Math.SQRT1_2;
     const [fw, fd, fh] = FORMS[m.form];
     return {
       m,
-      x: fixed ? fixed.x : R * Math.cos(ang),
-      y: fixed ? fixed.y : R * Math.sin(ang),
+      x: fixed ? fixed.x : gx,
+      y: fixed ? fixed.y : gy,
       w: fw * ms,
       d: fd * ms,
       h: fh * ms,
