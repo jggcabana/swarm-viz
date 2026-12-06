@@ -46,8 +46,10 @@ describe('Machine strip (public exports only)', () => {
     const { host, handle } = mount();
     handle.push({ type: 'machine-upsert', at: iso(NOW), machine: { id: 'shelf-mini', lastSeenAt: iso(NOW - 6 * 60_000) } });
     expect(texts(host)).toContain('stale · 6m');
-    // The host's aria-label is throttled to once a second (ADR 0003), so ask the scene directly.
-    expect(scene?.describe(handle.state)).toMatch(/^Machine strip: 3 machines\. .*shelf-mini stale · 6m, controller: awaiting approval/);
+    // The host's aria-label is throttled to once a second for push bursts (ADR 0003/0006), so ask the scene
+    // directly, with the runtime's defaults (now from options, staleAfterMs 90000).
+    const ctx = { options: { now: () => NOW, staleAfterMs: 90_000, labels: true } } as never;
+    expect(scene?.describe(handle.state, ctx)).toMatch(/^Machine strip: 3 machines\. .*shelf-mini stale · 6m, controller: awaiting approval/);
   });
 
   it('writes only token paint and has no motion', () => {

@@ -9,37 +9,32 @@ import {
   NAME_BELOW,
   PADDING,
   STATE_BELOW,
+  ageText,
   controllerOf,
+  createSvgSurface,
   isStale,
   machine,
   machineLabel,
+  makeProject,
   patch,
-  project,
+  statusWord,
+  visualState,
 } from '@swarmviz/core';
 import type {
   DisplayItem,
-  DisplayList,
   EntityRef,
   FleetState,
   LabelState,
   MachineState,
   SceneContext,
+  SvgSurface,
   VizScene,
 } from '@swarmviz/core';
 
-const NS = 'http://www.w3.org/2000/svg';
 /** Width used before the runtime has measured the host (jsdom, first paint). */
 const FALLBACK = { width: 640, height: 220 };
 /** SPEC §5 label block: NAME_BELOW and STATE_BELOW are exported; the status line goes one STATE_BELOW lower again. */
 const STATUS_BELOW = NAME_BELOW + STATE_BELOW + STATE_BELOW;
-
-const word = (s: string): string => s.replace('-', ' ');
-
-/** Same rule as the Fleet scene's age text (not exported by the library; see finding F4). */
-const age = (ms: number): string => {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : `${Math.floor(s / 3600)}h`;
-};
 
 interface Row {
   m: MachineState;
@@ -48,32 +43,29 @@ interface Row {
   status: string;
 }
 
+const rows = (s: FleetState, c: SceneContext): Row[] => {
+  const now = c.options.now();
+  const out: Row[] = [];
+  for (const m of s.machines.values()) {
+    if (m.role === 'commander') continue;
+    const stale = isStale(m, now, c.options.staleAfterMs);
+    const visual: LabelState = visualState(m, stale);
+    const meta = stale && m.lastSeenAt !== undefined ? `stale · ${ageText(now - m.lastSeenAt)}` : visual;
+    const ctl = controllerOf(s, m.id);
+    out.push({ m, visual, meta, status: ctl ? `${ctl.label}: ${statusWord(ctl.status)}` : 'no controller reported' });
+  }
+  return out;
+};
+
 export function createMachineStrip(): VizScene {
-  let svg: SVGSVGElement | undefined;
+  let surface: SvgSurface | undefined;
   let ctx: SceneContext | undefined;
   let state: FleetState | undefined;
   let focused: string | null = null;
-  let prevRole: string | null = null;
-
-  const rows = (s: FleetState, c: SceneContext): Row[] => {
-    const now = c.options.now();
-    const out: Row[] = [];
-    for (const m of s.machines.values()) {
-      if (m.role === 'commander') continue;
-      const stale = isStale(m, now, c.options.staleAfterMs);
-      const visual: LabelState = stale ? 'stale' : m.status;
-      const meta = stale && m.lastSeenAt !== undefined ? `stale · ${age(now - m.lastSeenAt)}` : visual;
-      const ctl = controllerOf(s, m.id);
-      out.push({ m, visual, meta, status: ctl ? `${ctl.label}: ${word(ctl.status)}` : 'no controller reported' });
-    }
-    return out;
-  };
 
   const draw = (): void => {
-    if (!svg || !ctx || !state) return;
-    const width = ctx.size.width || FALLBACK.width;
-    const height = ctx.size.height || FALLBACK.height;
-    svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
+    if (!surface || !ctx || !state) return;
+    const { width, height } = surface.fit();
     const list: DisplayItem[] = [];
     const rs = rows(state, ctx);
     if (rs.length > 0) {
@@ -90,8 +82,8 @@ export function createMachineStrip(): VizScene {
       const oy = Math.max(PADDING / 2, (height - blockH) / 2) + top;
       rs.forEach((r, i) => {
         const cx = cell * (i + 0.5);
-        const p = (x: number, y: number, z = 0) => project(x, y, z, S, { x: cx, y: oy });
-        const glyph = machine(p, 0, 0, { form: r.m.form, state: r.visual === 'hub' ? 'unknown' : r.visual, ...(r.m.simulated ? { simulated: true } : {}) });
+        const p = makeProject(S, { x: cx, y: oy });
+        const glyph = machine(p, 0, 0, { form: r.m.form, state: r.visual === 'hub' ? 'unknown' : r.visual });
         const items: DisplayItem[] = [...glyph.list];
         if (ctx!.options.labels) {
           const anchor = p(glyph.size.w, glyph.size.d, 0);
@@ -104,21 +96,14 @@ export function createMachineStrip(): VizScene {
         list.push({ kind: 'group', key: `machine:${r.m.id}`, items });
       });
     }
-    patch(svg, list satisfies DisplayList);
+    patch(surface.svg, list);
   };
 
   return {
     mount(c) {
       ctx = c;
-      prevRole = c.host.getAttribute('role');
-      // Not interactive (no pick helper is exported, finding F7), so an image with a name from describe().
-      c.host.setAttribute('role', 'img');
-      svg = document.createElementNS(NS, 'svg');
-      svg.setAttribute('class', 'svz-strip');
-      svg.setAttribute('width', '100%');
-      svg.setAttribute('height', '100%');
-      svg.setAttribute('aria-hidden', 'true');
-      c.host.append(svg);
+      // Not interactive, so an image with a name from describe(); the svg itself is hidden from assistive tech.
+      surface = createSvgSurface(c, { className: 'svz-strip', role: 'img', decorative: true, fallback: FALLBACK });
     },
     update(s, _cues, c) {
       state = s;
@@ -140,20 +125,16 @@ export function createMachineStrip(): VizScene {
       focused = ref?.kind === 'machine' ? ref.id : null;
       draw();
     },
-    describe(s) {
-      // describe() gets only the state, so the stale rule needs the context captured in mount (finding F3).
-      const rs = ctx ? rows(s, ctx) : [];
+    waiting: () => 'Machine strip: waiting for data.',
+    describe(s, c) {
+      const rs = rows(s, c);
       if (rs.length === 0) return 'Machine strip: no machines.';
       const parts = rs.map((r) => `${r.m.label} ${r.visual === 'stale' ? r.meta : r.visual}, ${r.status}`);
       return `Machine strip: ${rs.length} ${rs.length === 1 ? 'machine' : 'machines'}. ${parts.join('; ')}.`;
     },
     dispose() {
-      svg?.remove();
-      svg = undefined;
-      if (ctx) {
-        if (prevRole === null) ctx.host.removeAttribute('role');
-        else ctx.host.setAttribute('role', prevRole);
-      }
+      surface?.dispose();
+      surface = undefined;
       ctx = undefined;
       state = undefined;
     },

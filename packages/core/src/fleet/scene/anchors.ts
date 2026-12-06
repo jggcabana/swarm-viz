@@ -1,5 +1,5 @@
 /** Screen anchors the motion planner needs, derived from the layout (SPEC §6, §7, §9, §12). */
-import { project } from '../iso.js';
+import { makeProject } from '../iso.js';
 import { HUB_HEIGHT, PEND, PENDING_CAP } from '../layout.js';
 import type { FleetLayout } from '../layout.js';
 import type { MotionAnchors } from '../motion/types.js';
@@ -7,7 +7,7 @@ import type { MotionAnchors } from '../motion/types.js';
 export function buildAnchors(l: FleetLayout): MotionAnchors {
   const mach = new Map(l.machines.map((m) => [m.id, m]));
   const road = new Map(l.roads.map((r) => [r.machineId, r]));
-  const P = (x: number, y: number, z = 0) => project(x, y, z, l.S, l.origin);
+  const P = makeProject(l.S, l.origin);
   const ak = l.machines[0]?.agentScale ?? 1;
   return {
     agentScale: ak,

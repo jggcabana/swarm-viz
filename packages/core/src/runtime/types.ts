@@ -10,6 +10,12 @@
 import type { EntityRef, FleetData, FleetEvent, FleetState, Millis } from '../model/types.js';
 
 /**
+ * Type parameters (ADR 0006): O = scene options, D = input data, S = scene state, E = event, R = entity
+ * ref, always in the order O, D, S, E, R (a list without D is O, S, E, R). All default to the Fleet types,
+ * so `VizScene`, `VizHandle<FleetOptions>` and `createViz<FleetOptions>(...)` are unchanged.
+ */
+
+/**
  * Motion policy (SPEC ยง12.6).
  * - auto: follows prefers-reduced-motion
  * - full: event motion animates; the busy loop runs
@@ -48,7 +54,7 @@ export interface MotionTokens {
   easeBreathe: readonly [number, number, number, number];
 }
 
-export interface VizOptions {
+export interface VizOptions<R = EntityRef> {
   motion?: MotionMode;
   /** Upper bound for the event-motion loop. Default 30. */
   maxFps?: number;
@@ -60,8 +66,8 @@ export interface VizOptions {
   now?: () => Millis;
   /** Default 90000 (ADR 0005). */
   staleAfterMs?: Millis;
-  onSelect?: (ref: EntityRef | null) => void;
-  onHover?: (ref: EntityRef | null) => void;
+  onSelect?: (ref: R | null) => void;
+  onHover?: (ref: R | null) => void;
 }
 
 export interface SceneOptions {
@@ -73,7 +79,7 @@ export interface SceneOptions {
   now: () => Millis;
 }
 
-export interface SceneContext<O = object> {
+export interface SceneContext<O = object, R = EntityRef> {
   /**
    * Positioned container the runtime sizes, observes and names (aria-label
    * from describe()). The scene appends its own surface(s) in mount(), sets the
@@ -87,40 +93,63 @@ export interface SceneContext<O = object> {
   /** Ask the runtime for frames until frame() returns false. */
   requestFrames(): void;
   /** Report a selection or hover to the host callbacks. */
-  select(ref: EntityRef | null): void;
-  hover(ref: EntityRef | null): void;
+  select(ref: R | null): void;
+  hover(ref: R | null): void;
 }
 
-export interface VizScene<O = object> {
-  mount(ctx: SceneContext<O>): void;
+export interface VizScene<O = object, S = FleetState, E = FleetEvent, R = EntityRef> {
+  mount(ctx: SceneContext<O, R>): void;
   /**
    * New state. `cues` are the events applied since the last call, oldest
-   * first; empty for setData (a jump: no motion, SPEC ยง12).
+   * first; empty for setData (a jump: no motion, SPEC ง12).
    */
-  update(state: FleetState, cues: readonly FleetEvent[], ctx: SceneContext<O>): void;
+  update(state: S, cues: readonly E[], ctx: SceneContext<O, R>): void;
   /** Advance event motion to time `t` (ms, monotonic). Return true while anything is in flight. */
-  frame(t: Millis, ctx: SceneContext<O>): boolean;
-  resize(ctx: SceneContext<O>): void;
+  frame(t: Millis, ctx: SceneContext<O, R>): boolean;
+  resize(ctx: SceneContext<O, R>): void;
   /** Options or motion tokens changed (e.g. host theme switch). */
-  restyle(ctx: SceneContext<O>): void;
-  focus(ref: EntityRef | null, ctx: SceneContext<O>): void;
-  /** Plain-language summary: the host's accessible name (ADR 0003, SPEC ยง14). */
-  describe(state: FleetState): string;
+  restyle(ctx: SceneContext<O, R>): void;
+  focus(ref: R | null, ctx: SceneContext<O, R>): void;
+  /**
+   * Plain-language summary: the host's accessible name (ADR 0003, SPEC ง14). `ctx` carries the options,
+   * `now` and `staleAfterMs`, so a scene can apply the stale rule without capturing the mount context.
+   */
+  describe(state: S, ctx: SceneContext<O, R>): string;
+  /**
+   * The accessible name before the host has given any data (ADR 0006). It must state no count. When a
+   * scene omits it, the runtime names the host from describe() of the empty state.
+   */
+  waiting?(ctx: SceneContext<O, R>): string;
   dispose(): void;
 }
 
-export type VizSceneFactory<O = object> = () => VizScene<O>;
+export type VizSceneFactory<O = object, S = FleetState, E = FleetEvent, R = EntityRef> = () => VizScene<O, S, E, R>;
+
+/** The domain, injected into the runtime (ADR 0006). */
+export interface VizModel<D = FleetData, S = FleetState, E = FleetEvent> {
+  /** Input data to scene state. Used by setData. */
+  normalize(data: D): S;
+  /** One event into state. Pure. Used by push. */
+  reduce(state: S, event: E): S;
+  /** The state before any data has been given. */
+  empty(): S;
+  /**
+   * Optional staleness hook (ADR 0002). Epoch-ms instants at which something in `state` turns stale
+   * (last seen + staleAfterMs + 1). The runtime arms one timeout at the next instant after `now`.
+   */
+  staleDeadlines?(state: S, staleAfterMs: Millis): Iterable<Millis>;
+}
 
 /** Imperative handle returned by createViz and exposed by every wrapper. */
-export interface VizHandle<O = object> {
+export interface VizHandle<O = object, D = FleetData, S = FleetState, E = FleetEvent, R = EntityRef> {
   /** Replace all state (no motion). */
-  setData(data: FleetData): void;
+  setData(data: D): void;
   /** Reduce events into state and play them as motion cues. */
-  push(...events: FleetEvent[]): void;
-  setOptions(options: Partial<VizOptions & O>): void;
+  push(...events: E[]): void;
+  setOptions(options: Partial<VizOptions<R> & O>): void;
   /** Re-read motion tokens from CSS (after a host theme switch). */
   refreshTheme(): void;
-  focus(ref: EntityRef | null): void;
-  readonly state: FleetState;
+  focus(ref: R | null): void;
+  readonly state: S;
   dispose(): void;
 }

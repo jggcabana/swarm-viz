@@ -18,8 +18,9 @@ import {
   tokenAt,
   ackCheckAt,
 } from '../glyphs/index.js';
-import type { LabelState, MachineVisualState } from '../glyphs/index.js';
-import { project } from '../iso.js';
+import type { LabelState } from '../glyphs/index.js';
+import { makeProject } from '../iso.js';
+import { ageText, visualState } from './status.js';
 import { NAME_BELOW } from '../layout.js';
 import type { AgentPlacement, FleetLayout, MachineLayout } from '../layout.js';
 import type { MotionSprite } from '../motion/types.js';
@@ -48,7 +49,7 @@ const group = (key: string, items: DisplayList, d: DrawInput, tx?: number, ty?: 
   };
 };
 
-const projector = (l: FleetLayout) => (x: number, y: number, z = 0) => project(x, y, z, l.S, l.origin);
+const projector = (l: FleetLayout) => makeProject(l.S, l.origin);
 const dotted = (x0: number, y0: number, x1: number, y1: number): DisplayItem => ({
   kind: 'path',
   d: `M${x0} ${y0}L${x1} ${y1}`,
@@ -57,8 +58,6 @@ const dotted = (x0: number, y0: number, x1: number, y1: number): DisplayItem => 
   dash: [1, 3],
   linecap: 'round',
 });
-
-export const visualState = (m: MachineState, stale: boolean): MachineVisualState => (stale ? 'stale' : m.status);
 
 export function drawGround(l: FleetLayout): DisplayList {
   return groundDots({ x0: 0, y0: 0, x1: l.width, y1: l.height }, projector(l));
@@ -222,11 +221,6 @@ function drawSprite(d: DrawInput, s: MotionSprite): DisplayItem[] {
   }
 }
 
-const age = (ms: number): string => {
-  const s = Math.max(0, Math.floor(ms / 1000));
-  return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : `${Math.floor(s / 3600)}h`;
-};
-
 export function drawLabels(d: DrawInput, now: number): DisplayList {
   if (!d.opts.labels) return [];
   const { layout: l, state } = d;
@@ -248,7 +242,7 @@ export function drawLabels(d: DrawInput, now: number): DisplayList {
     const meta = !ml.showStateLine
       ? ''
       : vs === 'stale' && m.lastSeenAt !== undefined
-        ? `stale · ${age(now - m.lastSeenAt)}`
+        ? `stale · ${ageText(now - m.lastSeenAt)}`
         : vs;
     out.push(...machineLabel(m.label, vs, meta, ml.anchor));
   }
