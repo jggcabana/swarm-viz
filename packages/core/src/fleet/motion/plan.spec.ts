@@ -182,7 +182,10 @@ describe('ack (SPEC §12.2)', () => {
     const toC = fleet([msg('y', 'a', 'commander', 1)]);
     expect(plan({ type: 'message-ack', at: AT, messageId: 'y' }, toC, toC)).toEqual([]);
     const three = fleet([msg('p', 'a', 'b', 1), msg('q', 'a', 'b', 2), msg('r', 'a', 'b', 3)]);
-    expect(plan({ type: 'message-ack', at: AT, messageId: 'r' }, three, three)).toEqual([]);
+    // SVZ-022: the overflow token has no slot, but its "+N" count still crossfades down (a count-only timeline, no token or check).
+    const overflow = plan({ type: 'message-ack', at: AT, messageId: 'r' }, three, three);
+    expect(overflow.map((t) => t.target)).toEqual(['pending-more:b']);
+    expect(overflow[0]!.sample(500).sprites.map((s) => s.kind)).toEqual(['badge']);
   });
 });
 

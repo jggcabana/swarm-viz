@@ -16,7 +16,6 @@ import type { FleetLayout } from '../layout.js';
 import type { MotionFrame, PlanMotion, RunningTimeline } from '../motion/types.js';
 import type { FleetOptions } from '../types.js';
 import { buildAnchors } from './anchors.js';
-import { planCountXfade, plusAt } from '../motion/timelines/ack.js';
 import { renderCard } from './card.js';
 import { WAITING, agentLabel, describeFleet, machineAriaLabel } from './describe.js';
 import { drawGround, drawLabels, drawRoads, drawTravellers, drawWorld } from './draw.js';
@@ -109,17 +108,13 @@ class FleetScene implements VizScene<FleetOptions> {
     this.motion = ctx.options.motion;
     if (cues.length === 0 || prev === undefined) this.running = [];
     else if (ctx.options.motion !== 'off') {
-      const base = buildAnchors(this.layout);
-      // The "+N" badge's anchor: controller feet plus the layout offset, drawn or not (scene/anchors.ts is a different brief's file).
-      const anchors = { ...base, pendingMore: (id: string) => { const f = base.controllerFeet(id); return f ? plusAt(f, base.agentScale) : null; } };
+      const anchors = buildAnchors(this.layout);
       let cur = prev;
       for (const cue of cues) {
         const next = reduce(cur, cue);
         // reduce returns the same state for a no-op (fenced, duplicate, unknown target): nothing to animate.
         if (next !== cur) {
-          const planned = this.deps.planMotion(cue, cur, next, anchors, ctx.motion, ctx.options.motion);
-          // Reduced motion: the "+N" count change is its own xfade (the reduced planner does not carry it).
-          const plans = ctx.options.motion === 'reduced' ? [...planned, ...planCountXfade(cue, cur, next, anchors, ctx.motion)] : planned;
+          const plans = this.deps.planMotion(cue, cur, next, anchors, ctx.motion, ctx.options.motion);
           this.running = startAll(this.running, plans, this.lastT);
         }
         cur = next;

@@ -48,3 +48,18 @@ describe('message: "+N" count up on arrival', () => {
     expect(plan(4, 'off')).toEqual([]);
   });
 });
+
+describe('message: "+N" count up when no road is drawn (hub hide, SVZ-018)', () => {
+  it('crossfades the count over one xfade in the reduced route', () => {
+    const roadless = { ...A, hubEnd: () => null };
+    const tls = planMotion(ev(4), fleet(many(4)), fleet(many(5)), roadless, T, 'full');
+    const x = tls.find((t) => t.target === KEY)!;
+    expect(x.duration).toBe(T.xfade);
+    expect(badge(x.sample(0))).toMatchObject({ count: 2, opacity: 1 });
+    expect(x.sample(T.xfade).fade?.[KEY]).toBe(1);
+  });
+  it('reduced motion through the planner carries it too', () => {
+    const tls = planMotion(ev(4), fleet(many(4)), fleet(many(5)), A, T, 'reduced');
+    expect(tls.map((t) => t.target)).toContain(KEY);
+  });
+});

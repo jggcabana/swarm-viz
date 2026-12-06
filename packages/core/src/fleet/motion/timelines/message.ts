@@ -35,7 +35,7 @@ interface Seg {
 function arrival(after: FleetState, a: MotionAnchors, machineId: EntityId) {
   const to = overflowCount(after, machineId);
   const from = Math.max(0, pendingIds(after, machineId).length - 1 - PENDING_CAP);
-  const at = a.pendingMore?.(machineId) ?? null;
+  const at = a.pendingMore(machineId);
   return to > from && at ? { machineId, from, to, at } : null;
 }
 type Arrival = ReturnType<typeof arrival>;

@@ -35,9 +35,8 @@ export interface MotionAnchors {
   pendingSlot(machineId: EntityId, index: number): ScreenPoint | null;
   /** Centre and radii (px) of the heartbeat ring on the box top (SPEC §12.3). */
   heartbeatRing(machineId: EntityId): { centre: ScreenPoint; rx: number; ry: number } | null;
-  /** Where the "+N" pending badge sits (and the overflow token slides from) at a machine, whether or not it is drawn now (SPEC §9, §12.2).
-   * Optional only because scene/anchors.ts (outside SVZ-022's write_paths) builds the base set; the scene supplies it. */
-  pendingMore?(machineId: EntityId): ScreenPoint | null;
+  /** Where the "+N" pending badge sits (and the overflow token slides from) at a machine, whether or not it is drawn now (SPEC §9, §12.2). */
+  pendingMore(machineId: EntityId): ScreenPoint | null;
 }
 
 /** Transient things drawn on top of the static stage while a timeline runs. */

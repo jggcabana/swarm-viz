@@ -62,10 +62,21 @@ export function planCountXfade(
   } else return [];
   const from = overflowCount(before, machineId);
   const to = overflowCount(after, machineId);
-  const at = a.pendingMore?.(machineId) ?? null;
+  const at = a.pendingMore(machineId);
   if (from === to || !at) return [];
   const d = tokens.xfade;
   return [makeTimeline(`pending-more:${machineId}`, d, (t) => countFrame(machineId, from, to, at, linear(prog(t, 0, d))))];
+}
+
+/** An overflow token acked: no slot to free, so only the "+N" count crossfades down, in the usual ack window (SPEC §12.2). */
+function planOverflowAck(machineId: EntityId, before: FleetState, a: MotionAnchors, tokens: MotionTokens): readonly Timeline[] {
+  const at = a.pendingMore(machineId);
+  const from = overflowCount(before, machineId);
+  if (!at || from < 1) return [];
+  const e = easesFor(tokens);
+  const t3 = tokens.check + tokens.hold + tokens.fade;
+  const t4 = t3 + tokens.settle;
+  return [makeTimeline(`pending-more:${machineId}`, t4, (t) => countFrame(machineId, from, from - 1, at, e.settle(prog(t, t3, t4))))];
 }
 
 export function planAck(
@@ -78,7 +89,8 @@ export function planAck(
   if (!msg || msg.acked || msg.to === '*' || msg.to === COMMANDER_ID || !before.machines.has(msg.to)) return [];
   const ids = pendingIds(before, msg.to);
   const idx = ids.indexOf(messageId);
-  if (idx < 0 || idx > 1) return []; // overflow tokens live in "+N"; no slot to animate
+  if (idx < 0) return [];
+  if (idx > 1) return planOverflowAck(msg.to, before, a, tokens); // an overflow token lives in "+N": no slot, only the count moves
   const slot = a.pendingSlot(msg.to, idx);
   if (!slot) return [];
   const nextId = idx === 0 ? ids[1] : undefined;
@@ -91,7 +103,7 @@ export function planAck(
   // (its neighbour slides in first) or slot 1 acked (SVZ-022); the "+N" count crossfades down in the same window.
   const overId = ids.length > PENDING_CAP && (idx === 1 || slides) ? ids[PENDING_CAP] : undefined;
   const overMsg = overId !== undefined ? before.messages.get(overId) : undefined;
-  const overFrom = overId !== undefined ? a.pendingMore?.(msg.to) ?? null : null;
+  const overFrom = overId !== undefined ? a.pendingMore(msg.to) : null;
   const overTo = overId !== undefined ? a.pendingSlot(msg.to, 1) : null;
   const overSlides = overId !== undefined && overMsg !== undefined && overFrom !== null && overTo !== null;
   const k = a.agentScale;

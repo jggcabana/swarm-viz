@@ -2,13 +2,24 @@
 import { COMMANDER_ID, type FleetEvent, type FleetState } from '../../../model/types.js';
 import type { MotionTokens } from '../../../runtime/types.js';
 import type { MotionAnchors, MotionSprite, Timeline } from '../types.js';
-import { pendingIds } from './ack.js';
+import { pendingIds, planCountXfade } from './ack.js';
 import { pendingIndex } from './message.js';
 import { CHIP_DROP, CHIP_REST_ABOVE, FAIL_TILT, taskOwner } from './task.js';
 import { linear } from '../ease.js';
 import { makeTimeline, prog } from './util.js';
 
+/** Reduced motion: the event's own crossfade, plus the "+N" count crossfade when the event changes it (SPEC §12.6, SVZ-022). */
 export function planReduced(
+  event: FleetEvent,
+  before: FleetState,
+  after: FleetState,
+  a: MotionAnchors,
+  tokens: MotionTokens,
+): readonly Timeline[] {
+  return [...planReducedEvent(event, before, after, a, tokens), ...planCountXfade(event, before, after, a, tokens)];
+}
+
+function planReducedEvent(
   event: FleetEvent,
   before: FleetState,
   after: FleetState,

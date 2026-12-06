@@ -4,6 +4,7 @@ import { createViz } from '../../runtime/create-viz.js';
 import type { MotionTokens, VizHandle, VizOptions } from '../../runtime/types.js';
 import type { PlanMotion, Timeline } from '../motion/types.js';
 import type { FleetOptions } from '../types.js';
+import { planMotion as realPlan } from '../motion/plan.js';
 import { DEFAULT_MOTION_TOKENS } from '../motion/tokens.js';
 import { agent, machine, state } from '../fixtures/sample.js';
 import { layoutFleet } from '../layout.js';
@@ -344,7 +345,8 @@ describe('Fleet scene: "+N" count motion (SVZ-022)', () => {
     expect(a.pendingMore?.('nowhere')).toBeNull();
   });
 
-  it('reduced motion crossfades the old count out beside the planner timelines', () => {
+  it('reduced motion crossfades the old count out (real planner)', () => {
+    planMotion.mockImplementation(realPlan);
     deps.readMotionTokens = () => DEFAULT_MOTION_TOKENS; // the planner stub ignores tokens; the count crossfade needs xfade
     start({ motion: 'reduced' }, pend(4)); // +2
     viz.push(ack); // -> +1

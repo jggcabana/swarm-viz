@@ -81,3 +81,18 @@ describe('ack: reduced motion and off', () => {
     expect(planMotion(ack('m0'), before, after, A, T, 'off')).toEqual([]);
   });
 });
+
+describe('ack: overflow token (no slot)', () => {
+  it('crossfades only the count down over 880-1120, no token or check', () => {
+    const tl = planMotion(ack('m3'), fleet(pending(5)), fleet(acked(5, 'm3')), A, T, 'full')[0]!; // +3 -> +2
+    expect(tl.target).toBe(KEY);
+    expect(tl.duration).toBe(1120);
+    expect(tl.sample(500).sprites.map((s) => s.kind)).toEqual(['badge']);
+    expect(badge(tl.sample(500))).toMatchObject({ count: 3, opacity: 1 });
+    expect(tl.sample(1120).fade?.[KEY]).toBeCloseTo(1, 10);
+  });
+  it('is part of the reduced crossfade too, via the reduced planner', () => {
+    const tls = planMotion(ack('m3'), fleet(pending(5)), fleet(acked(5, 'm3')), A, T, 'reduced');
+    expect(tls.some((t) => t.target === KEY && t.duration === T.xfade)).toBe(true);
+  });
+});
