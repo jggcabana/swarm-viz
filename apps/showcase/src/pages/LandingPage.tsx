@@ -101,12 +101,9 @@ export function LandingPage() {
             github.com/jggcabana/swarm-viz
           </a>
           <span>MIT licence</span>
-          <span>
-            Built by{' '}
-            <a href="https://github.com/jggcabana" className="text-[var(--svz-ink)] underline underline-offset-4">
-              Juan Gabriel Cabaña
-            </a>
-          </span>
+          <a href="https://github.com/jggcabana" className="text-[var(--svz-ink)] underline underline-offset-4">
+            @jggcabana
+          </a>
           <span>
             Drawn from{' '}
             <a href="https://github.com/jggcabana/swarm-relay" className="text-[var(--svz-ink)] underline underline-offset-4">
