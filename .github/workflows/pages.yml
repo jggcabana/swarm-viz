@@ -3,9 +3,9 @@ name: Pages
 # Deploys the showcase splash site (apps/showcase) to GitHub Pages from main, after the same checks CI
 # runs. The build has relative asset URLs (vite base './') and hash routing, so it serves from /swarm-viz/.
 
-# Manual only until Pages is enabled: the repo is private on a plan without private Pages (HTTP 422).
-# Once the owner enables it, add `push: branches: [main]` back.
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
 
 permissions:

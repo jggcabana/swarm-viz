@@ -6,7 +6,7 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 
 ## Next (in order)
 
-0. **Owner gate: Pages visibility.** Pages is ready, but GitHub refuses it for this private repo on the current plan. The owner chooses: make the repo public (pre-public checks pass), or upgrade the plan. Then add the `push` trigger to `pages.yml`, dispatch it, and check the URL logged out. npm is deferred by the owner. Recommended next: a hero phone fit (SVZ-017 P2 finding). Parked: DCK-031 (swarm-deck, local 3dc1b6f, Deck sol-worker model); phone known limits at 5 and 6 machines (owner SPEC call on chip-over-body); SVZ-010 sub-agent task switch as `lease`; `+N` count draw key. Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
+0. **Showcase live on GitHub Pages** at https://jggcabana.github.io/swarm-viz/ (the repo became public 2026-12-06, owner approved). npm is deferred by the owner. Recommended next: a hero phone fit (SVZ-017 P2 finding). Parked: DCK-031 (swarm-deck, local 3dc1b6f, Deck sol-worker model); phone known limits at 5 and 6 machines (owner SPEC call on chip-over-body); SVZ-010 sub-agent task switch as `lease`; `+N` count draw key. Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
 
 1. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
 2. **Wave 2:**
@@ -31,6 +31,8 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06 (owner, in chat: "yes"): `jggcabana/swarm-viz` made public, so that GitHub Pages can serve it.** This was the free option; a plan upgrade was rejected because it costs money. Pre-public checks: full-history gitleaks found no leaks, and every commit uses the noreply identity. Pages source is GitHub Actions (`build_type: workflow`), and the URL is https://jggcabana.github.io/swarm-viz/. `pages.yml` now deploys on every push to main. Reversible: the repo can go private again, which takes Pages down.
 
 - **2026-12-06 (owner): GitHub Pages first, npm not yet.** The showcase builds for Pages: vite `base: './'` with hash routing, so it serves from `/swarm-viz/` with no SPA fallback. The registry is built before `vite build`, so `dist/r/` ships; before, it landed in `public/r` after the bundle was copied. `.github/workflows/pages.yml` runs typecheck, test, build and deploy-pages.
   - **Blocked on the owner:** enabling Pages returned HTTP 422, 'Your current plan does not support GitHub Pages for this repository'. The repo is private on a plan without private Pages. The options are to make `jggcabana/swarm-viz` public, or to upgrade the plan; the upgrade costs money, a hard gate. The workflow is manual-only until then, so pushes stay green.
