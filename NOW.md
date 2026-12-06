@@ -6,7 +6,7 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 
 ## Next (in order)
 
-0. **Showcase live on GitHub Pages** at https://jggcabana.github.io/swarm-viz/ (the repo became public 2026-12-06, owner approved). npm is deferred by the owner. Critique fixes shipped; SVZ-019, SVZ-020 and SVZ-021 merged. In flight: SVZ-018 HUB-OPTIONAL, then SVZ-022 PLUS-N-MOTION. DCK-031 (swarm-deck branch dck-031, local) is in rework for vendored tarballs; it waits for the owner's Deck test pass before any push.
+0. **Showcase live on GitHub Pages** at https://jggcabana.github.io/swarm-viz/ (the repo became public 2026-12-06, owner approved). npm is deferred by the owner. Critique fixes shipped; SVZ-019, SVZ-020 and SVZ-021 merged. SVZ-018 and SVZ-022 merged too; the owner's follow-up list is done except npm (deferred). DCK-031 is merged into swarm-deck local main (68e9ff1, vendored swarm-viz 4384615) and waits for the owner's Deck test pass before its push. Proposed next: a `hubDrawn` anchor flag (SVZ-018 P3); refresh Deck's vendored tarballs after these merges; lazy-load Deck's stage (590 kB bundle).
 
 1. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
 2. **Wave 2:**
@@ -32,6 +32,23 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 
 ## Decisions
 
+- **2026-12-06: SVZ-018 HUB-OPTIONAL merged** (reviewer ACCEPT; 930a1bd).
+  - **Contract:** `FleetOptions.hub: 'show' | 'hide'`, plus `LayoutView.hub` (additive and public; the API report gains 2 lines). `<svz-fleet>` reads a `hub` attribute.
+  - **Under 'hide':** there is no hub, label or roads, and one worker sits centred. Messages and leases play the reduced crossfade, so nothing flies from an undrawn hub. This was a commander-approved scope addition after the first pass.
+  - The #agent and #machine gallery cells use 'hide'.
+  - **Known P3:** the fallback is keyed on "machine has no road". A machine with role commander and a non-'commander' id would also crossfade in 'show'. A `hubDrawn` anchor flag is the proposed follow-up.
+  - Also fixed: `runtime/types.ts` had two Latin-1 section signs (invalid UTF-8) from an earlier commander edit (b06efa4).
+  - Reversible.
+- **2026-12-06: SVZ-022 PLUS-N-MOTION merged** (reviewer ACCEPT; the commander sent one follow-up that removed two scope workarounds).
+  - The `+N` pending badge has the `pending-more:<machineId>` draw key and a required `MotionAnchors.pendingMore`.
+  - **Count changes:** the count crossfades down on ack (the 880–1120 settle window) and fades out at zero. It crossfades up on the message drop.
+  - **Reduced motion:** one crossfade, including the no-road reduced path.
+  - **Other paths:** a slot-1 ack slides the overflow token, and an overflow ack (index ≥ 2) is a count-only crossfade.
+  - Only SPEC §12 timings are used.
+  - **Commander approved:** one `plan.spec.ts` assertion changed, because the overflow ack used to plan nothing.
+  - **Diff size:** about 1.5x, with the extra in specs.
+  - **Browser check:** the badges render, with no console errors.
+  - Reversible.
 - **2026-12-06: SVZ-019 PHONE-DENSE merged** (reviewer ACCEPT, no P1/P2; 5e01bf6).
   - **Commander SPEC ruling, delegated by the owner** (the owner said "work on all", so the parked question was decided here): a task chip over another entity's body is not a clash, because chips draw above bodies. Labels and chips still clash with each other and with labels.
   - **Phone stages:** portrait stages may stretch the ring vertically, as the last candidates, with yScale 1.15 to 1.6. The ladder steps are a search ladder inside the 1.6 cap, not design values.
