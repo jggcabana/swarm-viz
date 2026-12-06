@@ -6,7 +6,7 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 
 ## Next (in order)
 
-0. **Showcase live on GitHub Pages** at https://jggcabana.github.io/swarm-viz/ (the repo became public 2026-12-06, owner approved). npm is deferred by the owner. Critique fixes shipped. Recommended next: a FleetOptions hub toggle so #agent cells can drop the Commander (contract change, needs a brief). Parked: DCK-031 (swarm-deck, local 3dc1b6f, Deck sol-worker model); phone known limits at 5 and 6 machines (owner SPEC call on chip-over-body); SVZ-010 sub-agent task switch as `lease`; `+N` count draw key. Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
+0. **Showcase live on GitHub Pages** at https://jggcabana.github.io/swarm-viz/ (the repo became public 2026-12-06, owner approved). npm is deferred by the owner. Critique fixes shipped; SVZ-019, SVZ-020 and SVZ-021 merged. In flight: SVZ-018 HUB-OPTIONAL, then SVZ-022 PLUS-N-MOTION. DCK-031 (swarm-deck branch dck-031, local) is in rework for vendored tarballs; it waits for the owner's Deck test pass before any push.
 
 1. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
 2. **Wave 2:**
@@ -32,6 +32,22 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 
 ## Decisions
 
+- **2026-12-06: SVZ-019 PHONE-DENSE merged** (reviewer ACCEPT, no P1/P2; 5e01bf6).
+  - **Commander SPEC ruling, delegated by the owner** (the owner said "work on all", so the parked question was decided here): a task chip over another entity's body is not a clash, because chips draw above bodies. Labels and chips still clash with each other and with labels.
+  - **Phone stages:** portrait stages may stretch the ring vertically, as the last candidates, with yScale 1.15 to 1.6. The ladder steps are a search ladder inside the 1.6 cap, not design values.
+  - **Result:** n=5 and n=6 at 375x812, 390x844 and 390x640 are now clear, with no remaining limits. Desktop and already-clean output are unchanged.
+  - **Approved scope addition:** scene.spec.ts, whose SVZ-014 moved-side case is now hand-built.
+  - Reversible.
+- **2026-12-06: SVZ-020 RELAY-SUBLEASE merged** (reviewer ACCEPT; 34a5dfb). A sub-agent's switch to a different live task now emits `lease`, so the chip plays its arrival. A repeat stays `agent-upsert`. A switch to a task another chip already shows emits nothing. Neither recording changes mapping. Reversible.
+- **2026-12-06: SVZ-021 TOKENS-NEUTRAL merged** (reviewer ACCEPT; bcf78c5). The motion-token parser now lives in `runtime/motion-tokens.ts`, and `fleet/motion/tokens.ts` re-exports it. The runtime's only remaining import from `fleet/` is the fleetModel facade default. The API report is unchanged. Reversible.
+- **2026-12-06: briefs SVZ-018 HUB-OPTIONAL** (the `FleetOptions.hub: 'show' | 'hide'` contract addition, commander-approved, so the #agent and #machine gallery cells drop the Commander) **and SVZ-022 PLUS-N-MOTION** (a `+N` draw key and anchor; the count crossfades). They run in sequence because both touch scene/draw and motion.
+- **2026-12-06 (owner): SwarmDeck no longer uses sol workers.** Opus plans and decides, Sonnet implementers and reviewers do the work, the same as SwarmViz. The DCK-031 task queued to sol-a was cancelled with a second queued message. DCK-031 then ran as a Sonnet implementer in `C:\src\swarm-deck-dck031` (branch dck-031, local).
+  - Review: REWORK on one P1. Relative `file:../swarm-viz` dependencies break `npm ci` in hosted CI and in the Pages build.
+  - **Decision: vendor `npm pack` tarballs** in `vendor/swarmviz/`, pinned to a swarm-viz commit, until npm publish.
+  - Rejected: a CI checkout of swarm-viz, because it is a cross-repo workflow edit and is fragile; publishing now, because the owner deferred npm.
+  - Deck's rule stands: nothing is pushed until the owner has run Deck's test suite.
+- **2026-12-06 (owner): sites credit the GitHub handle only.** The showcase footer says `@jggcabana`, not the full name. This is recorded in user memory for every site we build.
+- **2026-12-06 (owner): README refreshed.** It adds the Pages link, a hero image (`docs/images/fleet-hero.jpg`, captured from the live site) and the real API (SwarmFleet with SwarmMachine/SwarmAgent children). The old `<Fleet>` sketch never shipped.
 - **2026-12-06 (owner: "plow through"): Impeccable critique of the public page addressed** (24/40; three P1s and two P2s, plus minors). This is showcase only: no package, contract or spec-design change. The commander did it directly because it was one-surface work with full critique context; no brief.
   - **Landing:** the headline says what it is for, the lead drops the unexplained SwarmRelay reference, and there are "View on GitHub" and "Watch a recorded run" calls to action with an honest "MIT · not yet on npm" line. A footer with repo, licence, author and a SwarmRelay link replaces the repeated nav list.
   - **Shell:**
