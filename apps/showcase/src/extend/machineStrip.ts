@@ -6,7 +6,9 @@
 import {
   FORMS,
   MAX_SCALE,
+  NAME_BELOW,
   PADDING,
+  STATE_BELOW,
   controllerOf,
   isStale,
   machine,
@@ -28,8 +30,8 @@ import type {
 const NS = 'http://www.w3.org/2000/svg';
 /** Width used before the runtime has measured the host (jsdom, first paint). */
 const FALLBACK = { width: 640, height: 220 };
-/** SPEC §5 label block: name 19 px below the front corner, state line 14 px lower; the status line goes 14 px lower again. */
-const STATUS_BELOW = 19 + 14 + 14;
+/** SPEC §5 label block: NAME_BELOW and STATE_BELOW are exported; the status line goes one STATE_BELOW lower again. */
+const STATUS_BELOW = NAME_BELOW + STATE_BELOW + STATE_BELOW;
 
 const word = (s: string): string => s.replace('-', ' ');
 
