@@ -4,6 +4,7 @@ import { createViz } from '../../runtime/create-viz.js';
 import type { MotionTokens, VizHandle, VizOptions } from '../../runtime/types.js';
 import type { PlanMotion, Timeline } from '../motion/types.js';
 import type { FleetOptions } from '../types.js';
+import { DEFAULT_MOTION_TOKENS } from '../motion/tokens.js';
 import { agent, machine, state } from '../fixtures/sample.js';
 import { layoutFleet } from '../layout.js';
 import { drawLabels } from './draw.js';
@@ -11,7 +12,7 @@ import { leaseText } from './card.js';
 import { createFleetScene } from './scene.js';
 
 const NOW = Date.parse('2026-12-06T10:00:00Z');
-const deps = { readMotionTokens: () => ({}) as MotionTokens };
+const deps = { readMotionTokens: (): MotionTokens => ({}) as MotionTokens };
 
 let rafs: Map<number, FrameRequestCallback>;
 let id = 0;
@@ -100,6 +101,7 @@ beforeEach(() => {
   onHover.mockReset();
 });
 afterEach(() => {
+  deps.readMotionTokens = () => ({}) as MotionTokens;
   viz?.dispose();
   host.remove();
   vi.unstubAllGlobals();
@@ -314,6 +316,45 @@ describe('Fleet scene: event motion through the injected planner', () => {
     viz.push(beat);
     expect(planMotion).not.toHaveBeenCalled();
     expect(rafs.size).toBe(0);
+  });
+});
+
+describe('Fleet scene: "+N" count motion (SVZ-022)', () => {
+  const pend = (n: number): FleetData => {
+    const d = fleet();
+    d.messages = Array.from({ length: n }, (_, i) => ({
+      id: `p${i}`,
+      from: 'commander',
+      to: 'den',
+      kind: 'work' as const,
+      sentAt: `2026-12-06T09:5${i}:00Z`,
+      acked: false,
+    }));
+    return d;
+  };
+  const ack: FleetEvent = { type: 'message-ack', at: '2026-12-06T10:00:00Z', messageId: 'p0' };
+
+  it('gives the planner a pendingMore anchor next to the controller feet', () => {
+    start({}, pend(4));
+    viz.push(ack);
+    const a = planMotion.mock.calls[0]![3];
+    const p = a.pendingMore?.('den');
+    expect(p).not.toBeNull();
+    expect(p!.sx).toBeGreaterThan(a.controllerFeet('den')!.sx);
+    expect(a.pendingMore?.('nowhere')).toBeNull();
+  });
+
+  it('reduced motion crossfades the old count out beside the planner timelines', () => {
+    deps.readMotionTokens = () => DEFAULT_MOTION_TOKENS; // the planner stub ignores tokens; the count crossfade needs xfade
+    start({ motion: 'reduced' }, pend(4)); // +2
+    viz.push(ack); // -> +1
+    runRaf(0);
+    expect(planMotion).toHaveBeenCalledTimes(1);
+    expect(g('pending-more:den')).toBeNull(); // static count hidden until the crossfade starts
+    expect(host.querySelector('[data-layer="travellers"]')!.textContent).toContain('+2');
+    for (let t = 100; rafs.size > 0 && t < 2000; t += 100) runRaf(t);
+    expect(host.querySelector('[data-layer="travellers"]')!.textContent).not.toContain('+2');
+    expect(g('pending-more:den')!.textContent).toContain('+1');
   });
 });
 

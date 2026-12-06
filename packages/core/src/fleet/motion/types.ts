@@ -35,6 +35,9 @@ export interface MotionAnchors {
   pendingSlot(machineId: EntityId, index: number): ScreenPoint | null;
   /** Centre and radii (px) of the heartbeat ring on the box top (SPEC §12.3). */
   heartbeatRing(machineId: EntityId): { centre: ScreenPoint; rx: number; ry: number } | null;
+  /** Where the "+N" pending badge sits (and the overflow token slides from) at a machine, whether or not it is drawn now (SPEC §9, §12.2).
+   * Optional only because scene/anchors.ts (outside SVZ-022's write_paths) builds the base set; the scene supplies it. */
+  pendingMore?(machineId: EntityId): ScreenPoint | null;
 }
 
 /** Transient things drawn on top of the static stage while a timeline runs. */
@@ -60,6 +63,8 @@ export type MotionSprite =
     }
   /** Ack check badge (SPEC §12.2). */
   | { kind: 'check'; messageId: EntityId; at: ScreenPoint; scale: number; opacity: number }
+  /** The "+N" pending badge at its old count while its crossfade to the new count runs (SPEC §12.2). */
+  | { kind: 'badge'; machineId: EntityId; at: ScreenPoint; count: number; opacity: number }
   /** Heartbeat ring (SPEC §12.3). */
   | {
       kind: 'ring';
@@ -90,9 +95,10 @@ export type MotionSprite =
 /**
  * Static draw keys a running timeline hides, e.g. while the home controller
  * walks (`agent:<id>`), while a token is in flight to a pending slot
- * (`pending:<messageId>`) or while a chip travels (`chip:<taskId>`).
+ * (`pending:<messageId>`), while a chip travels (`chip:<taskId>`) or while the
+ * "+N" badge shows its old count (`pending-more:<machineId>`).
  */
-export type DrawKey = `agent:${string}` | `pending:${string}` | `chip:${string}`;
+export type DrawKey = `agent:${string}` | `pending:${string}` | `chip:${string}` | `pending-more:${string}`;
 
 export interface MotionFrame {
   sprites: readonly MotionSprite[];

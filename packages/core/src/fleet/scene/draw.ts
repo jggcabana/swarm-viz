@@ -130,7 +130,7 @@ export function drawWorld(d: DrawInput): DisplayList {
       }
       if (ml.pendingMore) {
         const m = ml.pendingMore;
-        out.push(group(`pending-more:${e.machineId}`, plusBadge(`+${m.count}`), d, m.at.sx, m.at.sy));
+        if (!d.hide.has(`pending-more:${e.machineId}`)) out.push(group(`pending-more:${e.machineId}`, plusBadge(`+${m.count}`), d, m.at.sx, m.at.sy));
       }
     }
   }
@@ -190,6 +190,8 @@ function drawSprite(d: DrawInput, s: MotionSprite): DisplayItem[] {
       const items = tokenAt(s.msgKind, s.at.sx, s.at.sy);
       return [{ kind: 'group', items, opacity: s.opacity }];
     }
+    case 'badge':
+      return [{ kind: 'group', items: plusBadge(`+${s.count}`), transform: { tx: s.at.sx, ty: s.at.sy }, opacity: s.opacity }];
     case 'check':
       return [{ kind: 'group', items: ackCheckAt(s.at.sx, s.at.sy, 3.4 * s.scale), opacity: s.opacity }];
     case 'ring':
