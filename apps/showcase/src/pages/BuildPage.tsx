@@ -12,9 +12,9 @@ export const LAYERS: readonly (readonly [string, string])[] = [
   ['display list', 'DisplayList, DisplayItem, PaintToken types; toSvgMarkup, toSvgDocument. Paint is a token name, never a colour.'],
   ['glyphs', 'machine, machineLabel, machineGlyph, box, hub, agentGlyph, taskChip, token, road: pure builders that return display lists.'],
   ['layout', 'layoutFleet, project, unprojectGround, FORMS, MAX_SCALE, PADDING: the ring layout and the iso projection.'],
-  ['runtime', 'createViz(host, factory, options), VizScene, SceneContext, VizHandle: the loop, sizing, motion policy and disposal.'],
+  ['runtime', 'createViz(host, factory, options, { model }), VizScene, VizModel, SceneContext, VizHandle: the loop, sizing, honest naming, motion policy and disposal; fleetModel is the default model.'],
   ['relay adapter', '@swarmviz/relay: createRelayAdapter, validateEnvelope map SwarmRelay envelopes to FleetEvent.'],
-  ['wrappers', '@swarmviz/react: SwarmFleet, SwarmMachine, SwarmAgent; @swarmviz/elements: <svz-fleet>. Both wrap Fleet only.'],
+  ['wrappers', '@swarmviz/react: SwarmViz and useViz for any scene, with SwarmFleet, SwarmMachine, SwarmAgent for Fleet; @swarmviz/elements: defineVizElement for any scene, with <svz-fleet> for Fleet.'],
   ['tokens', '@swarmviz/core/tokens.css and @swarmviz/core/styles.css: the --svz-* custom properties a scene paints with.'],
   ['renderMark', 'FleetOptions.renderMark(provider, set): the host hook for real provider marks; returns a DisplayList or null.'],
 ];

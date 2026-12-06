@@ -2,11 +2,11 @@
 updated: 2026-12-06   by: commander
 assignment: none
 branch: main
-state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed). DCK-031 pilot brief ready in swarm-deck (local commit 3dc1b6f, runs under Deck's sol-worker model). SVZ-012 PHONE-FIT, SVZ-013 LABEL-CLEAR and SVZ-014 HUB-LABEL-SIDE merged. Phone layout cleared for 1 to 4 machines; 5 and 6 machines on phones are asserted known limits. SVZ-015 EXTEND merged. Next session: SVZ-016 and SVZ-017.
+state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed). DCK-031 pilot brief ready in swarm-deck (local commit 3dc1b6f, runs under Deck's sol-worker model). SVZ-012 PHONE-FIT, SVZ-013 LABEL-CLEAR and SVZ-014 HUB-LABEL-SIDE merged. Phone layout cleared for 1 to 4 machines; 5 and 6 machines on phones are asserted known limits. SVZ-015 EXTEND merged. SVZ-016 GENERIC-RUNTIME and SVZ-017 SPLASH merged. Next: owner publication gate.
 
 ## Next (in order)
 
-0. **Next session:** run SVZ-016 GENERIC-RUNTIME (effort high, `reviewer-deep`) and SVZ-017 SPLASH in parallel (disjoint write paths). Both briefs are written; ADR 0006 is accepted. Then the publication decision (owner gate). Parked: DCK-031 (swarm-deck, local 3dc1b6f, Deck sol-worker model); phone known limits at 5 and 6 machines (owner SPEC call on chip-over-body); SVZ-010 sub-agent task switch as `lease`; `+N` count draw key. Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
+0. **Owner gate: publication (npm and Pages).** SVZ-016 and SVZ-017 merged on 2026-12-06. The case is in `docs/handoffs/PUBLICATION-CASE.md`; nothing is published. Recommended first follow-up: a hero phone fit (SVZ-017 P2 finding). Parked: DCK-031 (swarm-deck, local 3dc1b6f, Deck sol-worker model); phone known limits at 5 and 6 machines (owner SPEC call on chip-over-body); SVZ-010 sub-agent task switch as `lease`; `+N` count draw key. Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
 
 1. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
 2. **Wave 2:**
@@ -31,6 +31,41 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 3. More than one top-level agent on a machine: the first is the controller; the rest join its cluster.
 
 ## Decisions
+
+- **2026-12-06: SVZ-016 GENERIC-RUNTIME merged** (c7c96f0). `reviewer-deep` returned REWORK (5 P2s), then ACCEPT on 5fc00ff. The commander re-ran the gates on each head and on main: typecheck, 464 tests, build, diff --check and scope (39 paths).
+  - **What landed:**
+    - Generic `VizScene`/`VizHandle`/`createViz` with Fleet defaults and an injected `VizModel` (`fleetModel` exported).
+    - `describe(state, ctx)`.
+    - The honest name: set synchronously on mount and on `setData`, 'waiting for data' before any data, throttling only `push` bursts. Pinned with fake-timer specs in core, in `<svz-fleet>`, in `<SwarmFleet>` client and SSR, and in the strip.
+    - `defineVizElement` with `<svz-fleet>` on it, and `useViz`/`<SwarmViz>` with `SwarmFleet` on them.
+    - Curated barrels.
+    - Helpers `makeProject`, `createSvgSurface`, `visualState` and `ageText`.
+  - **Public surface:** core −49/+12, elements +4, react +4, relay unchanged (handoff lists every symbol).
+  - **Commander rulings:**
+    - (a) The strip spec's `describe` call changed to pass ctx. The brief's contract forces it, and the 'unmodified' rule names Fleet specs. The worker's edit had been refused by its tool, so the commander made the change in 30ef263 with the strip's ctx fallback and `simulated` pass-through removed (SVZ-017 rule).
+    - (b) Type parameters put options first, `<O, D, S, E, R>`. Defaults must trail, and hosts already write `VizHandle<FleetOptions>`.
+    - (c) The `createViz` facade defaults to `fleetModel`; the engine has no Fleet runtime import. Brief bullet 1 is amended.
+    - (d) Motion stays private: `PlanMotion` and `FleetSceneDeps` are out, `createFleetScene` is narrowed, and the layout types that public types refer to are exported.
+    - (e) The speculative extras are removed: the `registry` param, the public `commonOptionsFromAttributes`, and the focus heuristic.
+  - ADR 0006 is amended for (b) to (d), the two contract additions (`VizModel.staleDeadlines`, `VizScene.waiting`), and the `useViz` signature.
+  - **Shared-schema change (flagged for the owner):** `EventBase` and `Patch` are now exported from `model/types.ts`, the commander-owned contract, because public event types name them. This is additive.
+  - Diff gross 1876 / net +508 non-spec lines against an expected 900. Over the 1.5x line, but reviewer-judged justified: the engine moved files, the element was generalised, and the barrels grew. The handoff's 'Diff size' section covers it.
+  - **Browser** (`docs/handoffs/SVZ-016-build-dark-1440.jpg`): `#build` renders through `<SwarmViz>`, and the hero's name reads 'Fleet: 4 machines…' from the first read. No console errors after a clean reload; the earlier errors were from an HMR reload mid-merge, while `dist` was rebuilding.
+  - Accepted P3s: a spec type-guard mismatch in `viz-element.spec.ts:42`; imports in the middle of `fleet/index.ts`.
+  - Reversible until publication.
+- **2026-12-06: splash build-upon copy moved to the SVZ-016 APIs** (commander, step 3 of the session plan). Landing block (c) now shows `<SwarmViz scene model data>` and `defineVizElement`. Blocks (a) and (b) keep `<SwarmFleet>`/`<svz-fleet>`, because Fleet stays the drop-in default. The BuildPage layer map now names the generic wrappers and `VizModel`, replacing the stale 'Both wrap Fleet only'. Reversible.
+
+- **2026-12-06: SVZ-017 SPLASH merged** (afb9ffc, evidence f1af060). `reviewer` ACCEPT, no P1 or P2. The commander typechecked and tested the final head d4cb557 and re-ran the gates on main: 436 tests, build, diff --check and scope (19 paths) all pass. Diff +581/-56 against an expected 600. Hosted CI on f1af060: CI, gitleaks and commit-identity all succeeded.
+  - The landing page `#overview` has a full-width hero Fleet running a deterministic 60 s looping script (`splash/heroScript.ts`). Its spec runs one loop through `reduce` with zero diagnostics and asserts WORK never goes to the Commander. The page also has a three-block build-upon section, and the header carries an always-visible disclosure that matches the brief.
+  - Stage labels are 'demo' and 'demo · recorded run'. The smoke label regex changed to fit; this follows from the brief and no assertion was weakened.
+  - 'simulated' is gone from the site. `replay.ts` drops `simulated` after the adapter.
+  - **Commander ruling (reviewer P3):** the mapping also strips a trailing '(simulated)' from the recordings' verbatim `runtimeLabel`. Accepted: it happens only in the showcase's replay path, the library still receives and never parses the verbatim string, and the site-wide disclosure keeps it honest. Reversible in one line.
+  - Accepted P3: the question beat uses `awaiting-approval` with the label 'waiting on an answer'. It is a demo stand-in.
+  - `extend/machineStrip.ts:94` still mentions simulated; it is inert, and it is to be dropped at the SVZ-016 merge.
+  - **Browser** (commander, pane; `docs/handoffs/SVZ-017-landing-{dark,light}-{1440,390}.jpg`): renders with no console errors. Measured on the hero: 506 DOM mutations in 6 s on screen, 0 when scrolled offscreen, so the script and runtime pause.
+  - **Finding (P2, design):** at 390 px the hero's 4-machine ring hits the asserted phone known limit. A chip covers the commander hub label, and den-tower sits under it. That is a poor first impression on phones. Follow-up: a hero phone fit. Options are 3 machines below the phone breakpoint (cleared at 390 per SVZ-012/013) or the owner's chip-over-body SPEC call.
+  - Before SVZ-016, the hero's name reads 'Fleet: no machines.' at mount. SVZ-016 fixes this.
+  - Reversible.
 
 - **2026-12-06 (owner): the showcase is a splash site for builders.** It has two jobs: capture visitors with the live Fleet and its motion, and show that SwarmViz is a library to build on. Every example on it is a demo, so 'simulated' is redundant and confusing. Brief SVZ-017 SPLASH (replaces DEMO-PLAIN):
   - a hero Fleet driven by a deterministic looping synthetic script;

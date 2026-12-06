@@ -140,12 +140,12 @@ export interface FleetData {
 
 // ---------------------------------------------------------------- events (push)
 
-interface EventBase {
+export interface EventBase {
   at: Iso8601;
 }
 
 /** Every field optional and explicitly `undefined`-able (exactOptionalPropertyTypes). */
-type Patch<T> = { [K in keyof T]?: T[K] | undefined };
+export type Patch<T> = { [K in keyof T]?: T[K] | undefined };
 
 /** Patch semantics: `id` required, other fields merged; `undefined` leaves a field unchanged. */
 export type MachinePatch = Patch<Omit<MachineData, 'agents' | 'id'>> & { id: EntityId };

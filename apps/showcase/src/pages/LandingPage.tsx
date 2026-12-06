@@ -2,8 +2,8 @@ import { Code } from '../ui';
 import { HeroFleet } from '../splash/HeroFleet';
 
 /**
- * Build-upon copy uses the current exports. After SVZ-016 merges, update blocks (a) and (c):
- * `<SwarmFleet>` becomes `<SwarmViz>` and the `#build` strip mounts through `defineVizElement`.
+ * Build-upon copy, on the SVZ-016 APIs (ADR 0006): Fleet stays the drop-in default (`<SwarmFleet>`,
+ * `<svz-fleet>`); your own scene mounts through the generic `<SwarmViz>` or `defineVizElement`.
  */
 const DROP_IN = `import '@swarmviz/core/tokens.css';
 import '@swarmviz/core/styles.css';
@@ -34,8 +34,14 @@ const BLOCKS = [
   },
   {
     title: 'Build your own scene',
-    text: 'Fleet is built from the public drawing layers: model, display lists, glyphs, layout and the runtime. The Machine strip is a second scene written the same way.',
-    code: `import { createViz, machine, project } from '@swarmviz/core';\n// createViz(host, () => myScene, options)`,
+    text: 'Write a VizScene from the public drawing layers and bring your own model. The generic wrappers mount it; Fleet is built the same way. The Machine strip is a second scene.',
+    code: `import { fleetModel } from '@swarmviz/core';
+import { SwarmViz } from '@swarmviz/react';
+
+<SwarmViz scene={createMyScene} model={fleetModel} data={fleetData} />
+
+// or, with no framework:
+// defineVizElement('my-scene', createMyScene, fleetModel);`,
     link: { href: '#build', label: 'See the Machine strip and its source' },
   },
 ] as const;

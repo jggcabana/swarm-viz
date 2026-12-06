@@ -26,6 +26,14 @@ SwarmViz is meant to be a library others build upon, so these gaps go before v0.
 - **Curated barrels.** `export *` is replaced by explicit export lists. The API report (`api/*.api.md`) is the review surface for every addition.
 - **Cheap builder helpers:** `makeProject(S, origin)`, `createSvgSurface(ctx)`, and the stale/status helpers `visualState` and `ageText`, exported from core.
 
+## Amendment (2026-12-06, SVZ-016 deep review)
+
+- **Type parameter order: options first.** TypeScript allows defaults only on trailing parameters, and existing hosts write `VizHandle<FleetOptions>` and `createViz<FleetOptions>(…)`. So the order is `<O, D, S, E, R>` wherever a parameter list includes data: `VizHandle`, `createViz`, `useViz`, `SwarmVizProps`, `VizElement` and `defineVizElement`; types that leave some parameters out keep the same relative order (`VizElementConfig<O, D, R>`, `UseVizOptions<O, D, R>`). Without data it is `<O, S, E, R>`: `VizScene` and `VizSceneFactory`. `VizModel` and `VizDeps` are `<D, S, E>`. This replaces the order in the Decision above. Rejected: data first, which breaks every existing `VizHandle<FleetOptions>`.
+- **The runtime facade defaults to Fleet.** `createViz` (`runtime/create-viz.ts`) uses `fleetModel` when no model is passed, so existing calls with no model keep working. The engine (`runtime/engine.ts`) has no runtime import from Fleet (only the erased `Millis` type). Rejected: making `model` required, which breaks every existing call; moving the default into the Fleet factory, which couples a factory to a model for no gain while core ships as one entry.
+- **Contract additions:** `VizModel.staleDeadlines(state, staleAfterMs)` (optional) lets the runtime arm its stale timeout without knowing the domain. `VizScene.waiting(ctx)` (optional) gives the name before any data; without it the runtime describes the empty state.
+- **Motion stays private:** `PlanMotion` and `FleetSceneDeps` are not public, and the layout types that public Fleet types refer to are exported, so no public type refers to an unexported symbol. `EventBase` and `Patch` (`model/types.ts`) were exported at the SVZ-016 merge for the same reason.
+- **`useViz` signature:** `useViz(ref, factory, model, { data, options, onSelect, onHover })`. The fourth argument is the props object, not bare options as the Decision above says.
+
 ## Rejected
 
 - **Keep the contract Fleet-only and document "build other Fleet views".** That makes "build upon" true only for redrawing fleets.
