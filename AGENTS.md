@@ -26,7 +26,7 @@ Decisions live in `docs/adr/`. The contracts are commander-owned; change them on
 
 ## Rules every change follows
 
-- **Never invent activity.** A component renders only the state and events its host gives it. Ambient motion is decorative and never encodes state. Demo data exists only in the showcase and is labeled "Recorded Relay run" or "synthetic".
+- **Never invent activity.** A component renders only the state and events its host gives it. Ambient motion is decorative and never encodes state. Demo data exists only in the showcase. The showcase is a splash site whose every example is a demo: it says so once, site-wide, and labels each stage "demo" or "demo · recorded run". It shows no per-machine "simulated" concept; the library keeps its SIMULATED tag for real hosts.
 - **Calm by default.** Frames are capped (default 30 fps). The loop stops when nothing animates. Rendering pauses offscreen and in hidden tabs. `prefers-reduced-motion` is honored. Every state is also available as text, so color is never the only signal.
 - **Pure where possible.** Layout, glyphs (display lists) and motion timelines are pure and unit-tested; only the renderer touches the DOM. No randomness. No wall clock inside the reducer, layout or timelines: time comes from event `at`, `options.now` or the injected frame time.
 - **Paint is tokens.** Display lists name tokens (`state-running`), never colours. The SVG renderer writes `var(--svz-*)`.
