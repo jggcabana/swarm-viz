@@ -188,7 +188,7 @@ class FleetScene implements VizScene<FleetOptions> {
     const o = this.ctx.options;
     const { width, height } = this.surface!.fit();
     this.stale = new Set(staleMachineIds(this.state, o.now(), o.staleAfterMs));
-    this.layout = layoutFleet(this.state, { width, height, staleIds: this.stale });
+    this.layout = layoutFleet(this.state, { width, height, staleIds: this.stale, ...(o.hub !== undefined ? { hub: o.hub } : {}) });
     this.order = this.layout.order.flatMap((e) =>
       e.kind === 'machine' || e.kind === 'agent' ? [`${e.kind}:${e.id}`] : [],
     );

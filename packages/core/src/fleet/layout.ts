@@ -60,6 +60,8 @@ export interface LayoutView {
   readonly scale?: number;
   /** Optional: fixed world positions per machine id (hand-tuned sample fleets). Additive; not in SPEC. */
   readonly positions?: ReadonlyMap<string, { readonly x: number; readonly y: number }>;
+  /** SVZ-018: 'hide' draws no Commander (no hub, labels or roads); a lone worker sits at the ring centre. Default 'show'. */
+  readonly hub?: 'show' | 'hide';
 }
 
 export interface PendingToken {
@@ -370,8 +372,9 @@ function layoutRing(state: FleetState, view: LayoutView, adj: RingAdjust): Fleet
   const all = [...state.machines.values()].sort((a, b) => cmp(a.id, b.id));
   const workers = all.filter((m) => m.role !== 'commander');
   const N = workers.length;
-  let hubPresent = N > 0;
-  if (!hubPresent) {
+  const hideHub = view.hub === 'hide';
+  let hubPresent = !hideHub && N > 0;
+  if (!hubPresent && !hideHub) {
     for (const msg of state.messages.values()) {
       if (msg.from === COMMANDER_ID || msg.to === COMMANDER_ID) {
         hubPresent = true;
@@ -387,6 +390,11 @@ function layoutRing(state: FleetState, view: LayoutView, adj: RingAdjust): Fleet
 
   const protos: Proto[] = workers.map((m, i) => {
     const fixed = view.positions?.get(m.id);
+    // One worker with no hub is the subject of the stage: it sits at the ring centre.
+    if (hideHub && N === 1 && !fixed) {
+      const [cw, cd, ch] = FORMS[m.form];
+      return { m, x: 0, y: 0, w: cw * ms, d: cd * ms, h: ch * ms };
+    }
     const ang = ((-30 + adj.rot + (i * 360) / N) * Math.PI) / 180;
     // Stretch in the screen-aligned ground frame: a = (x - y) / sqrt2 is screen-x, b = (x + y) / sqrt2 is screen-y.
     const ya = adj.yScale ?? 1;

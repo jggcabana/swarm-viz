@@ -2,7 +2,7 @@ import type { FleetData } from '@swarmviz/core';
 import { Stage } from '../Stage';
 import { NOW } from '../data/synthetic';
 
-const OPTIONS = { now: () => NOW, motion: 'off' as const };
+const OPTIONS = { now: () => NOW, motion: 'off' as const, hub: 'hide' as const };
 
 /** One state shown on a small stage in both themes, with its text label and description. */
 export function StateCell({ name, text, data }: { name: string; text: string; data: FleetData }) {

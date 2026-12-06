@@ -108,6 +108,11 @@ describe('<svz-fleet> options', () => {
     });
     el.setAttribute('labels', '');
     expect(optionsFromAttributes(el).labels).toBe(true);
+    el.setAttribute('hub', 'hide');
+    expect(optionsFromAttributes(el).hub).toBe('hide');
+    el.setAttribute('hub', 'gone');
+    expect(optionsFromAttributes(el).hub).toBeUndefined();
+    el.removeAttribute('hub');
     document.body.append(el);
     expect(el.getAttribute('data-motion')).toBe('off');
   });
