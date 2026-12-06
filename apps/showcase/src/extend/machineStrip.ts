@@ -83,7 +83,7 @@ export function createMachineStrip(): VizScene {
       rs.forEach((r, i) => {
         const cx = cell * (i + 0.5);
         const p = makeProject(S, { x: cx, y: oy });
-        const glyph = machine(p, 0, 0, { form: r.m.form, state: r.visual === 'hub' ? 'unknown' : r.visual, ...(r.m.simulated ? { simulated: true } : {}) });
+        const glyph = machine(p, 0, 0, { form: r.m.form, state: r.visual === 'hub' ? 'unknown' : r.visual });
         const items: DisplayItem[] = [...glyph.list];
         if (ctx!.options.labels) {
           const anchor = p(glyph.size.w, glyph.size.d, 0);
@@ -126,9 +126,7 @@ export function createMachineStrip(): VizScene {
       draw();
     },
     waiting: () => 'Machine strip: waiting for data.',
-    // `c` is the runtime's context. The fallback to the last one seen exists only because the existing strip
-    // spec still calls describe(state) with one argument (handoff: proposal to drop it).
-    describe(s, c = ctx as SceneContext) {
+    describe(s, c) {
       const rs = rows(s, c);
       if (rs.length === 0) return 'Machine strip: no machines.';
       const parts = rs.map((r) => `${r.m.label} ${r.visual === 'stale' ? r.meta : r.visual}, ${r.status}`);
