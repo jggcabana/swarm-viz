@@ -19,4 +19,10 @@ export interface FleetOptions {
   pendingCap?: number;
   /** Sub-agents drawn before +N. Default 3 (--svz-subagent-cap). */
   subAgentCap?: number;
+  /**
+   * Whether the Commander hub is drawn. Default 'show'. 'hide' draws no hub, hub label or roads, and messages
+   * fall back to the reduced crossfade because no road exists to walk (SPEC 12 reduced timing). The hub is
+   * presentation only: state, the card and the accessible name are unchanged. One worker sits at the ring centre.
+   */
+  hub?: 'show' | 'hide';
 }

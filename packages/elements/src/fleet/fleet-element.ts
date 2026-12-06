@@ -17,17 +17,19 @@ export function optionsFromAttributes(el: Element): SvzFleetOptions {
   const out: SvzFleetOptions = commonOptionsFromAttributes(el);
   const marks = el.getAttribute('marks');
   if (marks !== null && MARKS.includes(marks)) out.marks = marks as MarkSet;
+  const hub = el.getAttribute('hub');
+  if (hub === 'show' || hub === 'hide') out.hub = hub;
   return out;
 }
 
-const marksOnly = (el: Element): Partial<SvzFleetOptions> => {
-  const { marks } = optionsFromAttributes(el);
-  return marks === undefined ? {} : { marks };
+const fleetOnly = (el: Element): Partial<SvzFleetOptions> => {
+  const { marks, hub } = optionsFromAttributes(el);
+  return { ...(marks !== undefined ? { marks } : {}), ...(hub !== undefined ? { hub } : {}) };
 };
 
 export const FLEET_ELEMENT_CONFIG: VizElementConfig<FleetOptions, FleetData, EntityRef> = {
-  attributes: ['marks'],
-  optionsFromAttributes: marksOnly,
+  attributes: ['marks', 'hub'],
+  optionsFromAttributes: fleetOnly,
   // No `<svz-machine>` children yet: stay 'waiting for data' rather than claim an empty fleet.
   readData: (el, initial) => {
     const data = readFleetData(el);

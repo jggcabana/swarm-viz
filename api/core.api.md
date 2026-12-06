@@ -349,6 +349,7 @@ export interface FleetOptions {
     renderMark?: (provider: string | undefined, set: MarkSet) => DisplayList | null;
     pendingCap?: number;
     subAgentCap?: number;
+    hub?: 'show' | 'hide';
 }
 ```
 
@@ -464,6 +465,7 @@ export interface LayoutView {
         readonly x: number;
         readonly y: number;
     }>;
+    readonly hub?: 'show' | 'hide';
 }
 ```
 
