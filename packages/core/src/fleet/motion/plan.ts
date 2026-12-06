@@ -26,7 +26,7 @@ function planFull(
 ): readonly Timeline[] {
   switch (event.type) {
     case 'message': {
-      // No hub drawn (FleetOptions.hub 'hide'): no road to walk, so the message crossfades (SPEC §12.6).
+      // No hub drawn (FleetOptions.hub 'hide'): no road to walk, so the message crossfades (SPEC 12.6 reduced timing).
       const { from, to } = event.message;
       const via = from === COMMANDER_ID ? to : from;
       const roads = via === '*' ? [...after.machines.keys()] : after.machines.has(via) ? [via] : null;
@@ -38,7 +38,12 @@ function planFull(
       return planAck(event.messageId, before, anchors, tokens);
     case 'heartbeat':
       return planHeartbeat(event.machineId, after, anchors, tokens);
-    case 'lease':
+    case 'lease': {
+      // The chip would fly in from the hub beacon; with no hub drawn it crossfades in instead (SPEC 12.6 reduced timing).
+      const machineId = after.agents.get(event.agentId)?.machineId;
+      if (machineId !== undefined && anchors.hubEnd(machineId) === null) return planReduced(event, before, after, anchors, tokens);
+      return planTask(event, before, after, anchors, tokens);
+    }
     case 'complete':
     case 'fail':
     case 'cancel':

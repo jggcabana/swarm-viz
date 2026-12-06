@@ -109,4 +109,33 @@ describe("FleetOptions.hub 'hide' (SVZ-018)", () => {
       expect(plans('hide', 'commander', '*')).toEqual([]);
     });
   });
+
+  describe('lease motion', () => {
+    const lease = (hub: 'show' | 'hide') => {
+      const ev: FleetEvent = {
+        type: 'lease',
+        at: '2026-12-06T09:59:00Z',
+        agentId: 'a1',
+        task: { id: 't1', ref: 'PAN-1', status: 'running' },
+      } as FleetEvent;
+      const before = three();
+      const after = reduce(before, ev);
+      const a = buildAnchors(layoutFleet(after, { ...view, hub }));
+      return planMotion(ev, before, after, a, T, 'full');
+    };
+
+    it("under 'hide' the chip crossfades in; nothing flies from the beacon", () => {
+      const [tl, ...rest] = lease('hide');
+      expect(rest).toEqual([]);
+      expect(tl!.duration).toBe(T.xfade);
+      expect(tl!.sample(T.xfade / 2).sprites).toEqual([]);
+      expect(tl!.sample(T.xfade).fade).toMatchObject({ 'chip:t1': 1 });
+    });
+
+    it("under 'show' the chip still travels from the hub (unchanged)", () => {
+      const [tl] = lease('show');
+      expect(tl!.duration).toBeGreaterThan(T.xfade);
+      expect(tl!.sample(0).sprites[0]).toMatchObject({ kind: 'chip', taskId: 't1' });
+    });
+  });
 });
