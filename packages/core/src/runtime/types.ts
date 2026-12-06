@@ -101,7 +101,7 @@ export interface VizScene<O = object, S = FleetState, E = FleetEvent, R = Entity
   mount(ctx: SceneContext<O, R>): void;
   /**
    * New state. `cues` are the events applied since the last call, oldest
-   * first; empty for setData (a jump: no motion, SPEC ง12).
+   * first; empty for setData (a jump: no motion, SPEC ยง12).
    */
   update(state: S, cues: readonly E[], ctx: SceneContext<O, R>): void;
   /** Advance event motion to time `t` (ms, monotonic). Return true while anything is in flight. */
@@ -111,7 +111,7 @@ export interface VizScene<O = object, S = FleetState, E = FleetEvent, R = Entity
   restyle(ctx: SceneContext<O, R>): void;
   focus(ref: R | null, ctx: SceneContext<O, R>): void;
   /**
-   * Plain-language summary: the host's accessible name (ADR 0003, SPEC ง14). `ctx` carries the options,
+   * Plain-language summary: the host's accessible name (ADR 0003, SPEC ยง14). `ctx` carries the options,
    * `now` and `staleAfterMs`, so a scene can apply the stale rule without capturing the mount context.
    */
   describe(state: S, ctx: SceneContext<O, R>): string;
