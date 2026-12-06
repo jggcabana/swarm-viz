@@ -17,11 +17,11 @@ const MOTION_ROWS: readonly (readonly string[])[] = [
   ['reduced / off', 'reduced: one 160 ms crossfade per event; off: render once, no crossfade'],
 ];
 
-export function MotionPage(props: { theme: 'dark' | 'light'; onTheme: (t: 'dark' | 'light') => void }) {
+export function MotionPage() {
   return (
-    <Page title="Motion" lead="Nothing moves without an event. Pick a motion mode and push events at the demo stage; SPEC §12 timings are listed below.">
-      <Playground {...props} compact />
-      <table className="mono w-full text-[11px] text-[var(--svz-ink-2)]">
+    <Page title="Motion" lead="Nothing moves without an event. Pick a motion mode and push events at the demo stage; each event's timing is listed below.">
+      <Playground compact />
+      <table className="mono w-full text-[12px] text-[var(--svz-ink-2)]">
         <tbody>{MOTION_ROWS.map(([a, b]) => <tr key={a}><th className="text-left pr-4 align-top text-[var(--svz-ink)]">{a}</th><td>{b}</td></tr>)}</tbody>
       </table>
     </Page>
@@ -38,10 +38,10 @@ export function ThemingPage({ theme }: { theme: 'dark' | 'light' }) {
             <h2 className="mono mb-2 text-[12px] text-[var(--svz-ink)]">svz-{t}</h2>
             {Object.entries(TOKEN_GROUPS).map(([g, names]) => (
               <div key={g} className="mb-2">
-                <div className="mono text-[10px] text-[var(--svz-ink-2)]">{g}</div>
+                <div className="mono text-[11px] text-[var(--svz-ink-2)]">{g}</div>
                 <div className="grid grid-cols-3 gap-1">
                   {names.map((n) => (
-                    <div key={n} className="mono flex items-center gap-1 text-[10px] text-[var(--svz-ink)]">
+                    <div key={n} className="mono flex items-center gap-1 text-[11px] text-[var(--svz-ink)]">
                       <span className="inline-block h-3 w-3 border border-[var(--svz-edge-2)]" style={{ background: `var(--svz-${n})` }} />
                       {n}
                     </div>
@@ -66,25 +66,32 @@ export function AccessibilityPage() {
     return () => clearTimeout(id);
   }, []);
   return (
-    <Page title="Accessibility" lead="SPEC §14. The stage is a named group (agents and machines are focusable); there is no live region. Every state is legible without colour, and prefers-reduced-motion is honoured through motion: 'auto'.">
+    <Page title="Accessibility" lead="The stage is a named group (agents and machines are focusable); there is no live region. Every state is legible without colour, and prefers-reduced-motion is honoured through motion: 'auto'.">
       <div ref={root}>
         <Stage label="demo" data={HERO} options={HERO_OPTIONS} height={300} />
       </div>
-      <p className="mono text-[11px] text-[var(--svz-ink-2)]" data-testid="describe">Accessible name of the stage: {name || '(reading)'}</p>
-      <table className="mono w-full text-[11px] text-[var(--svz-ink-2)]">
+      <p className="mono text-[12px] text-[var(--svz-ink-2)]" data-testid="describe">Accessible name of the stage: {name || '(reading)'}</p>
+      <table className="mono w-full text-[12px] text-[var(--svz-ink-2)]">
         <tbody>
           {Object.entries({ ...MACHINE_TEXT, ...AGENT_TEXT }).map(([k, v]) => (
             <tr key={k}><th className="text-left pr-4 align-top text-[var(--svz-ink)]">{k}</th><td>{v}</td></tr>
           ))}
         </tbody>
       </table>
+      <p className="text-sm text-[var(--svz-ink-2)]">
+        Each state is drawn, in both themes, on the <a href="#machine" className="underline underline-offset-4 text-[var(--svz-ink)]">machine</a> and{' '}
+        <a href="#agent" className="underline underline-offset-4 text-[var(--svz-ink)]">agent</a> pages.
+      </p>
     </Page>
   );
 }
 
 export function RelayPage() {
   return (
-    <Page title="Relay adapter" lead="@swarmviz/relay maps the SwarmRelay v0.1 event contract onto SwarmViz events. This stage is fed only by a recorded run replayed through createRelayAdapter, with the replay clock passed as options.now.">
+    <Page
+      title="Relay adapter"
+      lead="SwarmRelay is the dispatcher that hands tasks to a fleet of AI coding agents. @swarmviz/relay maps its v0.1 event stream onto SwarmViz events. This stage is fed only by a recorded SwarmRelay run, replayed through createRelayAdapter with the replay clock passed as options.now."
+    >
       <ReplayStage />
       <Code>{`const adapter = createRelayAdapter({ onDiagnostic });
 for (const envelope of stream) viz.push(...adapter.ingest(envelope));

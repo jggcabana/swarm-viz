@@ -22,7 +22,7 @@ export const MachineStrip = forwardRef<VizHandle | null, MachineStripProps>(func
       <div className="relative" style={{ height }}>
         <span
           data-testid="stage-label"
-          className="mono absolute left-2 top-2 z-10 border border-dashed border-[var(--svz-ink-2)] bg-[var(--svz-ground-2)] px-1.5 py-0.5 text-[10px] text-[var(--svz-ink-2)] rounded-[2px]"
+          className="mono absolute left-2 top-2 z-10 border border-dashed border-[var(--svz-ink-2)] bg-[var(--svz-ground-2)] px-1.5 py-0.5 text-[11px] text-[var(--svz-ink-2)] rounded-[2px]"
         >
           {label}
         </span>
@@ -36,7 +36,7 @@ export const MachineStrip = forwardRef<VizHandle | null, MachineStripProps>(func
           className="absolute inset-0"
         />
       </div>
-      {caption ? <figcaption className="mono border-t border-[var(--svz-edge)] px-2 py-1 text-[10px] text-[var(--svz-ink-2)]">{caption}</figcaption> : null}
+      {caption ? <figcaption className="mono border-t border-[var(--svz-edge)] px-2 py-1 text-[11px] text-[var(--svz-ink-2)]">{caption}</figcaption> : null}
     </figure>
   );
 });

@@ -1,4 +1,4 @@
-import { Code } from '../ui';
+import { Code, REPO_URL } from '../ui';
 import { HeroFleet } from '../splash/HeroFleet';
 
 /**
@@ -22,7 +22,7 @@ viz.current?.push({ type: 'lease', at: new Date().toISOString(), agentId: 'a1', 
 const BLOCKS = [
   {
     title: 'Drop it in',
-    text: 'Import the tokens and styles once, then render the Fleet from plain data. The same component is available as the custom element svz-fleet.',
+    text: 'Import the tokens and styles once, then render the Fleet from plain data. With no framework, use the custom element svz-fleet instead.',
     code: DROP_IN,
     link: null,
   },
@@ -49,13 +49,32 @@ import { SwarmViz } from '@swarmviz/react';
 export function LandingPage() {
   return (
     <div>
-      <section className="mx-auto max-w-6xl px-4 pt-6">
-        <h1 className="text-2xl font-medium text-[var(--svz-ink)]">SwarmViz</h1>
-        <p className="mt-2 max-w-3xl text-sm text-[var(--svz-ink-2)]">
-          Animated visualizations of machines and agents working together, modeled on the SwarmRelay fleet. Calm by default; every state is also text.
+      <section className="mx-auto max-w-6xl px-4 pt-8 md:pt-12">
+        <h1 tabIndex={-1} className="max-w-[22ch] text-3xl font-medium leading-tight tracking-tight text-[var(--svz-ink)] outline-none text-balance md:text-5xl">
+          See what your AI agent fleet is doing.
+        </h1>
+        <p className="mt-4 max-w-[62ch] text-base text-[var(--svz-ink-2)] md:text-lg">
+          SwarmViz is a TypeScript component library that draws a fleet of AI coding agents as a calm, animated map: the machines, the
+          agents on them, the tasks they hold and the messages between them. Nothing moves unless an event says so, and every state is
+          also text.
         </p>
+        <div className="mt-6 flex flex-wrap items-center gap-3">
+          <a
+            href={REPO_URL}
+            className="mono inline-flex min-h-10 items-center rounded-[2px] border border-[var(--svz-ink)] bg-[var(--svz-ink)] px-4 text-[13px] text-[var(--svz-ground)] hover:opacity-90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--svz-ink)]"
+          >
+            View on GitHub
+          </a>
+          <a
+            href="#relay"
+            className="mono inline-flex min-h-10 items-center rounded-[2px] border border-[var(--svz-edge-2)] px-4 text-[13px] text-[var(--svz-ink)] hover:bg-[var(--svz-ground-2)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--svz-ink)]"
+          >
+            Watch a recorded run
+          </a>
+          <span className="mono text-[12px] text-[var(--svz-ink-2)]">MIT · not yet on npm</span>
+        </div>
       </section>
-      <section className="mt-4 px-4" aria-label="Fleet demo">
+      <section className="mt-8 px-4" aria-label="Fleet demo">
         <HeroFleet />
       </section>
       <section className="mx-auto max-w-6xl px-4 py-8" aria-labelledby="build-upon">
@@ -75,14 +94,28 @@ export function LandingPage() {
             </div>
           ))}
         </div>
-        <ul className="mono mt-8 flex flex-wrap gap-4 text-[12px]">
-          {['fleet', 'machine', 'agent', 'motion', 'theming', 'accessibility', 'relay', 'build'].map((p) => (
-            <li key={p}>
-              <a href={`#${p}`} className="underline text-[var(--svz-ink)]">{p}</a>
-            </li>
-          ))}
-        </ul>
       </section>
+      <footer className="border-t border-[var(--svz-edge)]">
+        <div className="mono mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-[12px] text-[var(--svz-ink-2)]">
+          <a href={REPO_URL} className="inline-flex min-h-8 items-center text-[var(--svz-ink)] underline underline-offset-4">
+            github.com/jggcabana/swarm-viz
+          </a>
+          <span>MIT licence</span>
+          <span>
+            Built by{' '}
+            <a href="https://github.com/jggcabana" className="text-[var(--svz-ink)] underline underline-offset-4">
+              Juan Gabriel Cabaña
+            </a>
+          </span>
+          <span>
+            Drawn from{' '}
+            <a href="https://github.com/jggcabana/swarm-relay" className="text-[var(--svz-ink)] underline underline-offset-4">
+              SwarmRelay
+            </a>
+            , an agent task dispatcher
+          </span>
+        </div>
+      </footer>
     </div>
   );
 }

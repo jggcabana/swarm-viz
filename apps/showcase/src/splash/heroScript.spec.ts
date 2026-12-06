@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { normalize, reduce } from '@swarmviz/core';
 import type { FleetData, FleetEvent } from '@swarmviz/core';
-import { HERO_BASE, HERO_PERIOD_MS, createHeroPlayer, heroData, heroSteps } from './heroScript';
+import { HERO_BASE, HERO_PERIOD_MS, createHeroPlayer, heroData, heroSteps, narrowSteps } from './heroScript';
 
 const atOf = (e: FleetEvent): string => e.at;
 
@@ -55,6 +55,19 @@ describe('hero script', () => {
     expect(sets).toHaveLength(2);
     expect(p.now()).toBe(HERO_BASE + HERO_PERIOD_MS);
     p.dispose();
+  });
+
+  it('the narrow loop is three machines and still plays clean through the reducer', () => {
+    const data = heroData(0, true);
+    expect(data.machines.map((m) => m.id)).toEqual(['den-tower', 'shelf-mini', 'attic-slab']);
+    const steps = narrowSteps(heroSteps(0));
+    expect(JSON.stringify(steps)).not.toContain('rack-box');
+    const diag: string[] = [];
+    let state = normalize(data, { onDiagnostic: (d) => diag.push(d.message) });
+    for (const s of steps) state = reduce(state, s.event, { onDiagnostic: (d) => diag.push(d.message) });
+    expect(diag).toEqual([]);
+    expect([...state.agents.values()].every((a) => a.depth === 0 && a.status === 'idle')).toBe(true);
+    expect(new Set(steps.map((s) => s.event.type))).toEqual(new Set(heroSteps(0).map((s) => s.event.type)));
   });
 
   it('stops its timer when paused and on dispose', () => {

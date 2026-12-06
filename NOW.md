@@ -6,7 +6,7 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 
 ## Next (in order)
 
-0. **Showcase live on GitHub Pages** at https://jggcabana.github.io/swarm-viz/ (the repo became public 2026-12-06, owner approved). npm is deferred by the owner. Recommended next: the Impeccable critique fixes (24/40; P1: landing has no repo/install/author exit, route change keeps scroll and focus, phone header and hero fit), then the P2s (empty replay stages, internal refs in copy, #build order). Parked: DCK-031 (swarm-deck, local 3dc1b6f, Deck sol-worker model); phone known limits at 5 and 6 machines (owner SPEC call on chip-over-body); SVZ-010 sub-agent task switch as `lease`; `+N` count draw key. Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
+0. **Showcase live on GitHub Pages** at https://jggcabana.github.io/swarm-viz/ (the repo became public 2026-12-06, owner approved). npm is deferred by the owner. Critique fixes shipped. Recommended next: a FleetOptions hub toggle so #agent cells can drop the Commander (contract change, needs a brief). Parked: DCK-031 (swarm-deck, local 3dc1b6f, Deck sol-worker model); phone known limits at 5 and 6 machines (owner SPEC call on chip-over-body); SVZ-010 sub-agent task switch as `lease`; `+N` count draw key. Then queue DCK-031 to a Deck sol worker per the Deck operating model; the owner runs Deck's test pass before its push. Open P3 follow-ups: SVZ-010's sub-agent task switch should be a `lease`; tokens parser to a neutral module; +N count animation needs a contract draw key.
 
 1. **Wave 1:** run SVZ-001 LAYOUT, SVZ-002 GLYPHS-WORLD and SVZ-003 GLYPHS-AGENT in parallel. Each is a Sonnet `implementer` in its own worktree. Start SVZ-004 MODEL when a slot frees.
 2. **Wave 2:**
@@ -32,6 +32,24 @@ state: Waves 1-3 of the SwarmViz library merged (SVZ-001 to SVZ-011; main pushed
 
 ## Decisions
 
+- **2026-12-06 (owner: "plow through"): Impeccable critique of the public page addressed** (24/40; three P1s and two P2s, plus minors). This is showcase only: no package, contract or spec-design change. The commander did it directly because it was one-surface work with full critique context; no brief.
+  - **Landing:** the headline says what it is for, the lead drops the unexplained SwarmRelay reference, and there are "View on GitHub" and "Watch a recorded run" calls to action with an honest "MIT · not yet on npm" line. A footer with repo, licence, author and a SwarmRelay link replaces the repeated nav list.
+  - **Shell:**
+    - The header has a GitHub link.
+    - A page change scrolls to the top, moves focus to the page h1 and sets a per-page document.title.
+    - There is a skip link.
+    - The theme follows a saved choice, else prefers-color-scheme, and the button names its action, which also matches its accessible name.
+    - The header is sticky only from md up.
+    - The phone nav is a 32px-tall row that scrolls sideways, and a short disclosure shows on phone; the full sentence stays for screen readers.
+  - **Hero on phones** (below 640px): a three-machine loop (`narrowSteps`), where rack-box's job goes to den-tower, which is idle by then, at 380px tall. Specced: it is clean through the reducer and covers the same event types.
+  - **Replay stages:** a centred "Play the recorded run · N events" button replaces the empty first view, and Play/Pause has a fixed width.
+  - **Copy:**
+    - The SPEC/§ references are gone from visitor copy.
+    - #build shows the layer map before the source, and the source is behind `<details>`.
+    - The accessibility legend links to the machine and agent pages, where each state is drawn.
+    - The duplicate Theme button on #fleet and #motion is gone (Playground props removed; smoke spec updated).
+  - **Text and surfaces:** detector floor met (10px to 11px, code and tables 11px to 12px), the straggler is rewritten, code blocks have a copy button, and scrollbars and selection are themed.
+  - **Not done, with the reason:** the #agent cells still draw the full hub. Fleet always draws the Commander, so a hub-less cell needs a library option, which is a contract change; it is a follow-up. Demo machine names still differ between pages (the playground's demo-N scales to 12). Gates: typecheck, 472 tests, build, diff --check, and `impeccable detect --changed` gave []. Browser at 375 and 1440, dark and light, with no console errors. Impeccable was updated to v4.13.2; the update installed its design hook into user settings.json. Reversible.
 - **2026-12-06 (owner request): code samples highlighted, and SwarmViz added to the profile README.** The highlighter is `sugar-high` 2.7.0 (MIT, no runtime dependencies, about 100 kB unpacked) in the showcase only; the library packages are unchanged. `.svz-code` maps every syntax colour to an existing token: message hues for keywords, strings and components, and ink/ink-2 for the rest. That keeps AA contrast in both themes and leaves state hues meaning state. Rejected: Shiki (heavy, with its own themes and therefore invented colours) and prism-react-renderer (its own palette). The profile (`jggcabana/jggcabana`) was rebased onto the owner's web edits; it gains a SwarmViz row that links the showcase, and "v2 of both" now names Relay and Deck. Repo metadata is set: description, homepage (the Pages URL) and topics. Pins have no API, so pinning stays manual for the owner. Reversible.
 - **2026-12-06 (owner, in chat: "yes"): `jggcabana/swarm-viz` made public, so that GitHub Pages can serve it.** This was the free option; a plan upgrade was rejected because it costs money. Pre-public checks: full-history gitleaks found no leaks, and every commit uses the noreply identity. Pages source is GitHub Actions (`build_type: workflow`), and the URL is https://jggcabana.github.io/swarm-viz/. `pages.yml` now deploys on every push to main. First deploy on 5ab8027: CI, gitleaks, commit-identity and Pages all succeeded. Checked logged out with unauthenticated curl: the page, the JS bundle and `r/fleet.json` all return 200. In the browser pane, the hero renders with no console errors (`docs/handoffs/PAGES-live-dark.jpg`). Reversible: the repo can go private again, which takes Pages down.
 

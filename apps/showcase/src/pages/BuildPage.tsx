@@ -35,10 +35,9 @@ export function BuildPage() {
     <Page title="Build your own" lead="A second scene, 'Machine strip', written against the public exports only. It draws the same demo fleet as the playground, one row, with no motion.">
       <MachineStrip ref={handle} label="demo" data={HERO} options={options} caption="Demo data. The button pushes one machine-upsert at shelf-mini: the strip re-renders its state label." />
       <Button onClick={push}>Push machine-upsert: toggle shelf-mini online / offline</Button>
-      <h2 className="text-lg font-medium">Source</h2>
-      <Code>{source}</Code>
       <h2 className="text-lg font-medium">Layer map</h2>
-      <table className="mono w-full text-[11px] text-[var(--svz-ink-2)]">
+      <p className="max-w-[70ch] text-sm text-[var(--svz-ink-2)]">The public layers a scene is built from. The Machine strip above uses only these.</p>
+      <table className="mono w-full text-[12px] text-[var(--svz-ink-2)]">
         <tbody>
           {LAYERS.map(([a, b]) => (
             <tr key={a}>
@@ -48,6 +47,14 @@ export function BuildPage() {
           ))}
         </tbody>
       </table>
+      <details>
+        <summary className="mono cursor-pointer text-[12px] text-[var(--svz-ink)] underline underline-offset-4">
+          Show the Machine strip source ({source.split('\n').length} lines)
+        </summary>
+        <div className="mt-2">
+          <Code>{source}</Code>
+        </div>
+      </details>
     </Page>
   );
 }

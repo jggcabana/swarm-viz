@@ -29,13 +29,12 @@ function mount(el: ReactElement): HTMLElement {
   return host;
 }
 
-const noop = () => undefined;
 const cases: [string, () => ReactElement][] = [
   ['overview', () => <LandingPage />],
-  ['fleet', () => <FleetPage theme="dark" onTheme={noop} />],
+  ['fleet', () => <FleetPage />],
   ['machine', () => <MachinePage />],
   ['agent', () => <AgentPage />],
-  ['motion', () => <MotionPage theme="dark" onTheme={noop} />],
+  ['motion', () => <MotionPage />],
   ['theming', () => <ThemingPage theme="dark" />],
   ['accessibility', () => <AccessibilityPage />],
   ['relay', () => <RelayPage />],

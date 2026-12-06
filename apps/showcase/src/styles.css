@@ -31,3 +31,19 @@ body {
 .svz-code .sh__token--comment {
   font-style: italic;
 }
+
+/* Browser surfaces, from the palette. */
+html {
+  scrollbar-color: var(--svz-edge-2) var(--svz-ground);
+}
+::selection {
+  background: var(--svz-msg-work);
+  color: var(--svz-ground);
+}
+/* The phone nav scrolls sideways; its cut-off last item already says so. */
+.svz-nav-scroll {
+  scrollbar-width: none;
+}
+.svz-nav-scroll::-webkit-scrollbar {
+  display: none;
+}

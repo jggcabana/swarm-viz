@@ -13,13 +13,11 @@ const MOTIONS: readonly MotionMode[] = ['auto', 'full', 'reduced', 'off'];
 const MARKS: readonly MarkSet[] = ['logo', 'ascii', 'monogram'];
 
 export interface PlaygroundProps {
-  theme: 'dark' | 'light';
-  onTheme: (t: 'dark' | 'light') => void;
   /** Hide the machine table (Motion page reuses the stage and buttons). */
   compact?: boolean;
 }
 
-export function Playground({ theme, onTheme, compact = false }: PlaygroundProps) {
+export function Playground({ compact = false }: PlaygroundProps) {
   const [count, setCount] = useState(compact ? 3 : 4);
   const [specs, setSpecs] = useState<MachineSpec[]>(() => Array.from({ length: 12 }, (_, i) => defaultSpec(i)));
   const [marks, setMarks] = useState<MarkSet>('logo');
@@ -60,7 +58,6 @@ export function Playground({ theme, onTheme, compact = false }: PlaygroundProps)
             {MOTIONS.map((m) => <option key={m}>{m}</option>)}
           </Select>
         </Field>
-        <Button onClick={() => onTheme(theme === 'dark' ? 'light' : 'dark')}>Theme: {theme}</Button>
       </div>
       <Stage
         ref={handle}
@@ -68,7 +65,7 @@ export function Playground({ theme, onTheme, compact = false }: PlaygroundProps)
         data={data}
         options={options}
         height={compact ? 360 : 460}
-        caption={`Demo machines; editing the form resets the stage. Stage clock is frozen and advances 1 s per pushed event. ${count >= 12 ? 'Density scale applies at 12 machines (SPEC §3). ' : ''}${note}`}
+        caption={`Demo machines; editing the form resets the stage. Stage clock is frozen and advances 1 s per pushed event. ${count >= 12 ? 'At 12 machines the drawing switches to its compact density. ' : ''}${note}`}
       />
       <div className="flex flex-wrap gap-2" role="group" aria-label="push events">
         {EVENT_TYPES.map((t) => (
@@ -76,7 +73,7 @@ export function Playground({ theme, onTheme, compact = false }: PlaygroundProps)
         ))}
       </div>
       {compact ? null : (
-        <table className="mono w-full text-[11px] text-[var(--svz-ink-2)]">
+        <table className="mono w-full text-[12px] text-[var(--svz-ink-2)]">
           <thead>
             <tr className="text-left"><th>#</th><th>form</th><th>status</th><th>controller</th><th>sub-agents</th></tr>
           </thead>
@@ -97,10 +94,10 @@ export function Playground({ theme, onTheme, compact = false }: PlaygroundProps)
   );
 }
 
-export function FleetPage(props: Omit<PlaygroundProps, 'compact'>) {
+export function FleetPage() {
   return (
-    <Page title="Fleet" lead="The Fleet visualization: a Commander hub, worker machines on a ring and a controller agent per machine. Everything below is a playground over demo data, then a recorded run.">
-      <Playground {...props} />
+    <Page title="Fleet" lead="The Fleet visualization: a Commander hub, worker machines on a ring and a controller agent per machine. Below: a playground over demo data (change the form, push events), then a recorded run.">
+      <Playground />
       <h2 className="text-lg text-[var(--svz-ink)]">Play a recording</h2>
       <ReplayStage />
       <Code>{`import { SwarmFleet } from '@swarmviz/react';

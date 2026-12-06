@@ -27,7 +27,7 @@ export interface HeroStep {
 }
 
 /** Fleet data at the start of loop `n`: all four machines online and idle, nothing in flight. */
-export function heroData(n: number): FleetData {
+export function heroData(n: number, narrow = false): FleetData {
   const seen = iso(HERO_BASE + n * HERO_PERIOD_MS);
   const machine = (id: string, form: MachineForm, provider: string) => ({
     id,
@@ -40,8 +40,23 @@ export function heroData(n: number): FleetData {
     asOf: seen,
     source: 'demo',
     synthetic: true,
-    machines: [machine(DEN, 'tower', 'anthropic'), machine(SHELF, 'mini', 'openai'), machine(ATTIC, 'slab', 'google'), machine(RACK, 'box', 'deepseek')],
+    machines: [
+      machine(DEN, 'tower', 'anthropic'),
+      machine(SHELF, 'mini', 'openai'),
+      machine(ATTIC, 'slab', 'google'),
+      ...(narrow ? [] : [machine(RACK, 'box', 'deepseek')]),
+    ],
   };
+}
+
+/**
+ * The narrow-screen loop: three machines, so the ring is drawn large enough to read on a phone. rack-box's
+ * heartbeats are dropped and its one job (the reassigned DEMO-103) goes to den-tower, which is idle by then.
+ */
+export function narrowSteps(steps: readonly HeroStep[]): HeroStep[] {
+  return steps
+    .filter((st) => !(st.event.type === 'heartbeat' && st.event.machineId === RACK))
+    .map((st) => ({ offset: st.offset, event: JSON.parse(JSON.stringify(st.event).replaceAll(RACK, DEN)) as FleetEvent }));
 }
 
 /** The events of loop `n`, oldest first. */
@@ -141,7 +156,7 @@ export interface HeroPlayer {
  * Plays the loop into `target()` in real time, with one timer at a time. Each loop opens with `setData`
  * (a clean jump that also keeps the state from growing); its events then play with motion.
  */
-export function createHeroPlayer(target: () => HeroTarget | null): HeroPlayer {
+export function createHeroPlayer(target: () => HeroTarget | null, narrow = false): HeroPlayer {
   let loop = 0;
   let steps: HeroStep[] | null = null; // null until the first run: the opening data comes first
   let index = 0;
@@ -159,9 +174,9 @@ export function createHeroPlayer(target: () => HeroTarget | null): HeroPlayer {
 
   const openLoop = (): void => {
     clock = HERO_BASE + loop * HERO_PERIOD_MS;
-    steps = heroSteps(loop);
+    steps = narrow ? narrowSteps(heroSteps(loop)) : heroSteps(loop);
     index = 0;
-    target()?.setData(heroData(loop));
+    target()?.setData(heroData(loop, narrow));
   };
 
   const run = (): void => {
