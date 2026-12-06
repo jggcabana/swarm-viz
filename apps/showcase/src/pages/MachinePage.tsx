@@ -16,7 +16,7 @@ const machine = (state: MachineState, form: MachineForm = 'box') =>
 
 export function MachinePage() {
   return (
-    <Page title="Machine" lead="Machine states: status plus staleness at render time. State never changes the silhouette; the form is identity. Every cell is a demo and shown in both themes.">
+    <Page title="Machine" lead="Machine states: status plus staleness at render time. State never changes the silhouette; the form is identity. Each cell shows the machine alone; in a fleet, its road to the Commander also changes style, as listed. Every cell is a demo and shown in both themes.">
       <div className="grid gap-6 lg:grid-cols-2">
         {MACHINE_STATES.map((s) => (
           <StateCell key={s} name={s} text={MACHINE_TEXT[s]} data={machine(s)} />
