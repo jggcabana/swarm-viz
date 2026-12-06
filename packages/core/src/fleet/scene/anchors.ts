@@ -2,6 +2,7 @@
 import { makeProject } from '../iso.js';
 import { HUB_HEIGHT, PEND, PENDING_CAP } from '../layout.js';
 import type { FleetLayout } from '../layout.js';
+import { plusAt } from '../motion/timelines/ack.js';
 import type { MotionAnchors } from '../motion/types.js';
 
 export function buildAnchors(l: FleetLayout): MotionAnchors {
@@ -21,6 +22,10 @@ export function buildAnchors(l: FleetLayout): MotionAnchors {
       const slot = PEND[i];
       if (!feet || !slot || i >= PENDING_CAP) return null;
       return { sx: feet.sx + slot[0] * ak, sy: feet.sy + slot[1] * ak };
+    },
+    pendingMore: (id) => {
+      const feet = mach.get(id)?.controller?.feet;
+      return feet ? plusAt(feet, ak) : null;
     },
     heartbeatRing: (id) => {
       const m = mach.get(id);

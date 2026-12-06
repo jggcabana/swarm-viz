@@ -1,9 +1,11 @@
 /** SPEC §12.1 message motion: walker, trail, drop; glide for Commander-sent; ADR 0005 §15.4/15.5. */
+import { PENDING_CAP } from '../../layout.js';
 import { COMMANDER_ID, type EntityId, type FleetState, type MessageData, type MessageKind } from '../../../model/types.js';
 import type { MotionTokens } from '../../../runtime/types.js';
 import type { ScreenPoint } from '../../iso.js';
 import type { Easing } from '../ease.js';
-import type { DrawKey, MotionAnchors, MotionSprite, Timeline } from '../types.js';
+import type { DrawKey, MotionAnchors, MotionFrame, MotionSprite, Timeline } from '../types.js';
+import { countFrame, overflowCount, pendingIds } from './ack.js';
 import { easesFor, legMs, lerpPt, makeTimeline, prog, type Eases } from './util.js';
 
 /** Token falls this many px into its slot (SPEC §12.1). */
@@ -27,6 +29,22 @@ interface Seg {
   to: ScreenPoint;
   ease: Easing;
   facing: 1 | -1;
+}
+
+/** The "+N" badge rising when this message lands behind the two slots (SPEC §12.2 mirrored; SVZ-022); null when it does not. */
+function arrival(after: FleetState, a: MotionAnchors, machineId: EntityId) {
+  const to = overflowCount(after, machineId);
+  const from = Math.max(0, pendingIds(after, machineId).length - 1 - PENDING_CAP);
+  const at = a.pendingMore(machineId);
+  return to > from && at ? { machineId, from, to, at } : null;
+}
+type Arrival = ReturnType<typeof arrival>;
+
+/** Merge the badge crossfade into a frame; `x` is progress through the landing (0 hides the static count). */
+function withCount(f: MotionFrame, arr: Arrival, x: number): MotionFrame {
+  if (!arr) return f;
+  const c = countFrame(arr.machineId, arr.from, arr.to, arr.at, x);
+  return { sprites: [...f.sprites, ...c.sprites], hide: [...f.hide, ...c.hide], ...(c.fade ? { fade: c.fade } : {}) };
 }
 
 function slotFor(a: MotionAnchors, machineId: EntityId, index: number): ScreenPoint | null {
@@ -122,6 +140,7 @@ function walk(
   const agentKey: DrawKey = `agent:${ctrlId}`;
   const pendKey: DrawKey = `pending:${message.id}`;
   const msgKind: MessageKind = message.kind;
+  const arr = p4 ? arrival(after, a, to) : null;
 
   return [
     makeTimeline(`message:${message.id}`, duration, (t) => {
@@ -168,7 +187,7 @@ function walk(
       }
       const hide: DrawKey[] = [agentKey];
       if (p4 && t < dropEnd) hide.push(pendKey);
-      return { sprites, hide };
+      return withCount({ sprites, hide }, arr, e.settle(prog(t, outEnd, dropEnd)));
     }),
   ];
 }
@@ -183,6 +202,7 @@ function glideTimeline(
   e: Eases,
   machineId: EntityId,
   slot: ScreenPoint | null,
+  arr: Arrival = null,
 ): Timeline | null {
   const h = a.hubEnd(machineId);
   const m = a.machineEnd(machineId);
@@ -204,10 +224,11 @@ function glideTimeline(
       at = m;
       opacity = 1 - e.fade(prog(t, tLeg, tEnd));
     }
-    return {
+    const f: MotionFrame = {
       sprites: [{ kind: 'token', messageId: message.id, msgKind: message.kind, at, opacity }],
       hide: slot ? [key] : [],
     };
+    return withCount(f, arr, e.settle(prog(t, tLeg, tEnd)));
   });
 }
 
@@ -222,7 +243,7 @@ function glide(
 ): readonly Timeline[] {
   const slot = slotFor(a, to, pendingIndex(after, { id: message.id, to, sentAt }));
   if (!slot) return [];
-  const tl = glideTimeline(`message:${message.id}`, message, a, tokens, e, to, slot);
+  const tl = glideTimeline(`message:${message.id}`, message, a, tokens, e, to, slot, arrival(after, a, to));
   return tl ? [tl] : [];
 }
 

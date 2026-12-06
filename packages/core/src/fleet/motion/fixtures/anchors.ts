@@ -1,5 +1,6 @@
 /** Fixed anchors and states for the motion specs. Two workers on one horizontal road line. */
 import type { AgentState, FleetState, MachineState, MessageState } from '../../../model/types.js';
+import { plusAt } from '../timelines/ack.js';
 import type { MotionAnchors, ScreenPoint } from '../types.js';
 
 const pt = (sx: number, sy: number): ScreenPoint => ({ sx, sy });
@@ -38,6 +39,10 @@ export function makeAnchors(agentScale = 1): MotionAnchors {
     machineEnd: (id) => GEO[id]?.machineEnd ?? null,
     controllerFeet: (id) => GEO[id]?.feet ?? null,
     pendingSlot: (id, i) => GEO[id]?.slots[i] ?? null,
+    pendingMore: (id) => {
+      const f = GEO[id]?.feet;
+      return f ? plusAt(f, agentScale) : null;
+    },
     heartbeatRing: (id) => (GEO[id] ? { centre: pt(GEO[id].feet.sx, 80), rx: 24, ry: 12 } : null),
   };
 }
@@ -49,6 +54,7 @@ export const NO_ANCHORS: MotionAnchors = {
   controllerFeet: () => null,
   pendingSlot: () => null,
   heartbeatRing: () => null,
+  pendingMore: () => null,
 };
 
 function agentState(id: string, machineId: string, extra: Partial<AgentState> = {}): AgentState {
