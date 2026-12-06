@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client';
 import { afterEach, describe, expect, it } from 'vitest';
 import { App, PAGES } from './App';
 import { AgentPage } from './pages/AgentPage';
+import { BuildPage } from './pages/BuildPage';
 import { FleetPage } from './pages/FleetPage';
 import { MachinePage } from './pages/MachinePage';
 import { AccessibilityPage, MotionPage, OverviewPage, RelayPage, ThemingPage } from './pages/OtherPages';
@@ -37,6 +38,7 @@ const cases: [string, () => ReactElement][] = [
   ['theming', () => <ThemingPage theme="dark" />],
   ['accessibility', () => <AccessibilityPage />],
   ['relay', () => <RelayPage />],
+  ['build', () => <BuildPage />],
 ];
 
 describe('showcase pages', () => {

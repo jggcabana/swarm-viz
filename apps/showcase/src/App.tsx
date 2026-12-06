@@ -4,9 +4,10 @@ import { OverviewPage, MotionPage, ThemingPage, AccessibilityPage, RelayPage } f
 import { FleetPage } from './pages/FleetPage';
 import { MachinePage } from './pages/MachinePage';
 import { AgentPage } from './pages/AgentPage';
+import { BuildPage } from './pages/BuildPage';
 import { Button } from './ui';
 
-export const PAGES = ['overview', 'fleet', 'machine', 'agent', 'motion', 'theming', 'accessibility', 'relay'] as const;
+export const PAGES = ['overview', 'fleet', 'machine', 'agent', 'motion', 'theming', 'accessibility', 'relay', 'build'] as const;
 type PageId = (typeof PAGES)[number];
 
 const fromHash = (): PageId => {
@@ -39,6 +40,7 @@ export function App() {
     theming: <ThemingPage theme={theme} />,
     accessibility: <AccessibilityPage />,
     relay: <RelayPage />,
+    build: <BuildPage />,
   };
 
   return (
