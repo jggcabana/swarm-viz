@@ -1,4 +1,31 @@
-export * from './types.js';
+export { COMMANDER_ID } from './types.js';
+export type {
+  AgentData,
+  AgentPatch,
+  AgentState,
+  AgentStatus,
+  EntityId,
+  EntityRef,
+  FleetData,
+  FleetEvent,
+  FleetEventType,
+  FleetState,
+  Iso8601,
+  KnownProvider,
+  MachineData,
+  MachineForm,
+  MachinePatch,
+  MachineRole,
+  MachineState,
+  MachineStatus,
+  MessageData,
+  MessageKind,
+  MessageState,
+  Millis,
+  TaskRef,
+  TaskStatus,
+  UsageWindow,
+} from './types.js';
 export { normalize, toFleetData, parseTime, formatTime } from './normalize.js';
 export type { Diagnostic, DiagnosticCode, OnDiagnostic, NormalizeOptions } from './normalize.js';
 export { reduce } from './reduce.js';

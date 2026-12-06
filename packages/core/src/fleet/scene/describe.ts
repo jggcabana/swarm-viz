@@ -2,6 +2,9 @@
 import { staleMachineIds } from '../../model/selectors.js';
 import type { AgentState, AgentStatus, FleetState, MachineState } from '../../model/types.js';
 
+/** The host's name before any fleet has been given (ADR 0006): states no count. */
+export const WAITING = 'Fleet: waiting for data.';
+
 export const statusWord = (s: AgentStatus): string => s.replace('-', ' ');
 
 const plural = (n: number, one: string, many = `${one}s`): string => `${n} ${n === 1 ? one : many}`;

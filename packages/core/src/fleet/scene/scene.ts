@@ -9,13 +9,15 @@ import { staleMachineIds } from '../../model/selectors.js';
 import type { EntityRef, FleetEvent, FleetState, Millis } from '../../model/types.js';
 import type { SceneContext, VizScene, VizSceneFactory } from '../../runtime/types.js';
 import { patch } from '../../svg/render.js';
+import { createSvgSurface } from '../../svg/surface.js';
+import type { SvgSurface } from '../../svg/surface.js';
 import { DENSITY_MACHINES, layoutFleet } from '../layout.js';
 import type { FleetLayout } from '../layout.js';
 import type { MotionFrame, PlanMotion, RunningTimeline } from '../motion/types.js';
 import type { FleetOptions } from '../types.js';
 import { buildAnchors } from './anchors.js';
 import { renderCard } from './card.js';
-import { agentLabel, describeFleet, machineAriaLabel } from './describe.js';
+import { WAITING, agentLabel, describeFleet, machineAriaLabel } from './describe.js';
 import { drawGround, drawLabels, drawRoads, drawTravellers, drawWorld } from './draw.js';
 import type { DrawInput } from './draw.js';
 import { planMotion as realPlanMotion } from '../motion/plan.js';
@@ -62,7 +64,7 @@ class FleetScene implements VizScene<FleetOptions> {
   private hovered: EntityRef | null = null;
   private current: string | null = null;
   private order: string[] = [];
-  private restoreHost: (() => void) | undefined;
+  private surface: SvgSurface | undefined;
   private off: (() => void)[] = [];
 
   constructor(private readonly deps: FleetSceneDeps) {}
@@ -70,21 +72,8 @@ class FleetScene implements VizScene<FleetOptions> {
   mount(ctx: SceneContext<FleetOptions>): void {
     this.ctx = ctx;
     const host = ctx.host;
-    const prevRole = host.getAttribute('role');
-    const prevPos = host.style.position;
-    host.setAttribute('role', 'group');
-    if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
-    this.restoreHost = () => {
-      if (prevRole === null) host.removeAttribute('role');
-      else host.setAttribute('role', prevRole);
-      host.style.position = prevPos;
-    };
-
-    this.svg = document.createElementNS(NS, 'svg');
-    this.svg.setAttribute('class', 'svz-fleet');
-    this.svg.setAttribute('width', '100%');
-    this.svg.setAttribute('height', '100%');
-    this.svg.style.display = 'block';
+    this.surface = createSvgSurface(ctx, { className: 'svz-fleet', role: 'group', fallback: FALLBACK_SIZE });
+    this.svg = this.surface.svg;
     for (const name of LAYERS) {
       const g = document.createElementNS(NS, 'g');
       g.setAttribute('data-layer', name);
@@ -94,7 +83,7 @@ class FleetScene implements VizScene<FleetOptions> {
     this.overlay = document.createElement('div');
     this.overlay.className = 'svz-overlay';
     this.overlay.style.cssText = 'position:absolute;inset:0;pointer-events:none;overflow:hidden';
-    host.append(this.svg, this.overlay);
+    host.append(this.overlay);
 
     const on = <E extends Event>(type: string, fn: (e: E) => void): void => {
       this.svg.addEventListener(type, fn as EventListener);
@@ -177,28 +166,29 @@ class FleetScene implements VizScene<FleetOptions> {
     this.setCurrent(keyOf(ref), true);
   }
 
-  describe(state: FleetState): string {
-    const o = this.ctx?.options;
-    return describeFleet(state, (o?.now ?? Date.now)(), o?.staleAfterMs ?? 90000);
+  describe(state: FleetState, ctx: SceneContext<FleetOptions>): string {
+    return describeFleet(state, ctx.options.now(), ctx.options.staleAfterMs);
+  }
+
+  waiting(): string {
+    return WAITING;
   }
 
   dispose(): void {
     for (const f of this.off) f();
     this.off = [];
     this.running = [];
-    this.svg?.remove();
     this.overlay?.remove();
-    this.restoreHost?.();
+    this.surface?.dispose();
   }
 
   // ---------------------------------------------------------------- internals
 
   private relayout(): void {
     const o = this.ctx.options;
-    const { width, height } = this.ctx.size.width > 0 && this.ctx.size.height > 0 ? this.ctx.size : FALLBACK_SIZE;
+    const { width, height } = this.surface!.fit();
     this.stale = new Set(staleMachineIds(this.state, o.now(), o.staleAfterMs));
     this.layout = layoutFleet(this.state, { width, height, staleIds: this.stale });
-    this.svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
     this.order = this.layout.order.flatMap((e) =>
       e.kind === 'machine' || e.kind === 'agent' ? [`${e.kind}:${e.id}`] : [],
     );
