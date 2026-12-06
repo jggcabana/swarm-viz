@@ -201,7 +201,7 @@ interface RingAdjust {
   readonly rot: number;
   readonly rScale: number;
   /** Vertical stretch (SVZ-019): ground y-radius / x-radius of the ring in the screen-aligned ground frame. 1 is the circle. */
-  readonly yScale?: number;
+  readonly yScale?: number | undefined;
 }
 const SPEC_RING: RingAdjust = { rot: 0, rScale: 1 };
 const RING_SCALES = Array.from({ length: 11 }, (_, i) => 1 + i * 0.05);

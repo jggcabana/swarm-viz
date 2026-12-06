@@ -435,8 +435,12 @@ describe('Fleet scene: hub label side (SVZ-014)', () => {
   });
 
   it('moved side: the hub label is shifted by the layout anchor offset, text unchanged', () => {
-    const { layout, list } = labels(5, 390, 844);
-    const hub = layout.hub!;
+    // SVZ-019: no phone case needs the 'above' side any more, so the moved layout is built by hand from a 3-machine stage.
+    const base = labels(3, 390, 844).layout;
+    const at = { sx: base.hub!.nameAnchor.sx, sy: base.hub!.nameAnchor.sy - 90 };
+    const layout = { ...base, hub: { ...base.hub!, labelSide: 'above' as const, nameAnchor: at, stateAnchor: { sx: at.sx, sy: at.sy + 14 } } };
+    const list = drawLabels({ layout, state: ring(3), opts: { labels: true } as never, selected: null, hide: new Set(), fade: {} }, NOW);
+    const hub = layout.hub;
     expect(hub.labelSide).toBe('above');
     const g = list.find((i) => i.kind === 'group' && i.transform) as Extract<(typeof list)[number], { kind: 'group' }>;
     expect(g.transform).toEqual({ tx: hub.nameAnchor.sx - hub.anchor.sx, ty: hub.nameAnchor.sy - hub.anchor.sy - 19 });
