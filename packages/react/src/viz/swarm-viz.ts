@@ -40,7 +40,7 @@ function ssrName<O extends object, D, S, E, R>(p: SwarmVizProps<O, D, S, E, R>):
 
 function SwarmVizImpl<O extends object, D, S, E, R>(
   props: SwarmVizProps<O, D, S, E, R>,
-  ref: ForwardedRef<VizHandle<O, D, E, R, S>>,
+  ref: ForwardedRef<VizHandle<O, D, S, E, R>>,
 ): ReactElement {
   const { className, style, ssrRole } = props;
   const hostRef = useRef<HTMLDivElement | null>(null);
@@ -61,5 +61,5 @@ function SwarmVizImpl<O extends object, D, S, E, R>(
 }
 
 export const SwarmViz = forwardRef(SwarmVizImpl) as <O extends object = object, D = never, S = never, E = never, R = never>(
-  props: SwarmVizProps<O, D, S, E, R> & { ref?: ForwardedRef<VizHandle<O, D, E, R, S>> },
+  props: SwarmVizProps<O, D, S, E, R> & { ref?: ForwardedRef<VizHandle<O, D, S, E, R>> },
 ) => ReactElement;

@@ -6,7 +6,19 @@ export type { FleetOptions, MarkSet } from './types.js';
 export { project, unprojectGround, makeProject } from './iso.js';
 export type { GroundPoint, IsoOrigin, ScreenPoint } from './iso.js';
 export { FORMS, MAX_SCALE, NAME_BELOW, PADDING, STATE_BELOW, layoutFleet } from './layout.js';
-export type { FleetLayout, LayoutView, MachineLayout } from './layout.js';
+export type {
+  AgentPlacement,
+  DrawEntry,
+  FleetLayout,
+  HubLabelSide,
+  HubLayout,
+  LabelEntry,
+  LayoutView,
+  MachineLayout,
+  PendingToken,
+  PlusPlacement,
+  RoadLayout,
+} from './layout.js';
 export {
   agentGlyph,
   box,
@@ -31,9 +43,13 @@ export type {
   Project,
   RoadOptions,
 } from './glyphs/index.js';
-export type { PlanMotion } from './motion/types.js';
-export { createFleetScene } from './scene/scene.js';
-export type { FleetSceneDeps } from './scene/scene.js';
+export type { GroundPt, Pt } from './glyphs/world/shared.js';
+import type { VizSceneFactory } from '../runtime/types.js';
+import { createFleetScene as createScene } from './scene/scene.js';
+import type { FleetOptions } from './types.js';
+
+/** The Fleet scene factory. Motion planning stays private (ADR 0006); the scene takes no public dependencies. */
+export const createFleetScene = (): VizSceneFactory<FleetOptions> => createScene();
 export { fleetModel } from './scene/model.js';
 export { ageText, visualState } from './scene/status.js';
 export { statusWord } from './scene/describe.js';

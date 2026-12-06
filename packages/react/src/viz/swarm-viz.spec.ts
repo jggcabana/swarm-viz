@@ -72,7 +72,7 @@ describe('<SwarmViz>', () => {
   });
 
   it('exposes the handle and routes selection to the latest onSelect', () => {
-    const ref = createRef<VizHandle<Opts, number, 'beat', string, Beats>>();
+    const ref = createRef<VizHandle<Opts, number, Beats, 'beat', string>>();
     const first = vi.fn();
     const second = vi.fn();
     render(createElement(SwarmViz<Opts, number, Beats, 'beat', string>, { scene, model, data: 1, ref, onSelect: first }));
@@ -86,10 +86,21 @@ describe('<SwarmViz>', () => {
   });
 
   it('dispose: unmount releases the scene and its surface; handle dispose is not repeated by unmount', () => {
-    const ref = createRef<VizHandle<Opts, number, 'beat', string, Beats>>();
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+    const added = vi.spyOn(document, 'addEventListener');
+    const removed = vi.spyOn(document, 'removeEventListener');
+    const ref = createRef<VizHandle<Opts, number, Beats, 'beat', string>>();
     render(createElement(SwarmViz<Opts, number, Beats, 'beat', string>, { scene, model, data: 1, ref }));
     const el = host();
+    ref.current!.push('beat');
+    expect(vi.getTimerCount()).toBeGreaterThan(0);
     act(() => ref.current!.dispose());
+    expect(vi.getTimerCount()).toBe(0);
+    expect(removed.mock.calls.filter((c) => c[0] === 'visibilitychange')).toHaveLength(
+      added.mock.calls.filter((c) => c[0] === 'visibilitychange').length,
+    );
+    added.mockRestore();
+    removed.mockRestore();
     expect(live.disposed).toBe(1);
     expect(el.querySelector('svg')).toBeNull();
     act(() => root.unmount());

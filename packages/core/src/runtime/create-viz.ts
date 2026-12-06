@@ -32,7 +32,7 @@ export function createViz<O extends object, D, S, E, R = EntityRef>(
   sceneFactory: VizSceneFactory<O, S, E, R>,
   options: VizOptions<R> & O,
   deps: VizDeps<D, S, E> & { model: VizModel<D, S, E> },
-): VizHandle<O, D, E, R, S>;
+): VizHandle<O, D, S, E, R>;
 export function createViz(
   host: HTMLElement,
   sceneFactory: VizSceneFactory<object, unknown, unknown, unknown>,

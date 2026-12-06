@@ -21,7 +21,7 @@ export type SwarmAgentProps = Omit<AgentData, 'agents'> & {
 ## SwarmFleet
 
 ```ts
-const SwarmFleet: React.ForwardRefExoticComponent<SwarmFleetProps & React.RefAttributes<VizHandle<FleetOptions, FleetData, FleetEvent, EntityRef, FleetState>>>
+const SwarmFleet: React.ForwardRefExoticComponent<SwarmFleetProps & React.RefAttributes<VizHandle<FleetOptions, FleetData, FleetState, FleetEvent, EntityRef>>>
 ```
 
 ## SwarmFleetOptions
@@ -61,7 +61,7 @@ export type SwarmMachineProps = Omit<MachineData, 'agents'> & {
 ## SwarmViz
 
 ```ts
-const SwarmViz: <O extends object = object, D = never, S = never, E = never, R = never>(props: SwarmVizProps<O, D, S, E, R> & { ref?: ForwardedRef<VizHandle<O, D, E, R, S>>; }) => ReactElement
+const SwarmViz: <O extends object = object, D = never, S = never, E = never, R = never>(props: SwarmVizProps<O, D, S, E, R> & { ref?: ForwardedRef<VizHandle<O, D, S, E, R>>; }) => ReactElement
 ```
 
 ## SwarmVizProps
@@ -100,5 +100,5 @@ function composeFleetData(children: ReactNode): FleetData | undefined
 ## useViz
 
 ```ts
-function useViz<O extends object = object, D = never, S = never, E = never, R = never>(hostRef: RefObject<HTMLElement | null>, factory: VizSceneFactory<O, S, E, R>, model: VizModel<D, S, E>, props?: UseVizOptions<O, D, R>): VizHandle<O, D, E, R, S>
+function useViz<O extends object = object, D = never, S = never, E = never, R = never>(hostRef: RefObject<HTMLElement | null>, factory: VizSceneFactory<O, S, E, R>, model: VizModel<D, S, E>, props?: UseVizOptions<O, D, R>): VizHandle<O, D, S, E, R>
 ```

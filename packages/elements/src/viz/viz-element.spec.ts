@@ -39,7 +39,7 @@ const factory = (): VizScene<Opts, Beats, 'beat', string> => {
 };
 
 const TAG = 'svz-test-beats';
-const Beats = defineVizElement(TAG, factory, model, { attributes: ['title'] });
+const Beats = defineVizElement(TAG, factory, model, { attributes: ['title'], isRef: (v): v is string => typeof v === 'object' && v !== null && 'id' in v });
 type BeatsEl = InstanceType<typeof Beats>;
 
 afterEach(() => {

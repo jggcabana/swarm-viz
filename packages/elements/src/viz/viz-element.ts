@@ -47,7 +47,7 @@ export interface VizElementConfig<O extends object, D, R> {
     attributeFilter: readonly string[];
     changes(el: Element, record: MutationRecord): boolean;
   };
-  /** Tells an entity ref from `FocusOptions` in `focus(arg)`. */
+  /** Tells an entity ref from `FocusOptions` in `focus(arg)`. Without it, `focus(arg)` only ever reaches the element. */
   isRef?(value: unknown): value is R;
 }
 
@@ -69,16 +69,14 @@ export interface VizElementClass<O extends object, D, S, E, R> {
   prototype: VizElement<O, D, S, E, R>;
 }
 
-/** The class `defineVizElement` registers. Exported so a named element can extend it. */
+/** Internal (not exported from the package): builds the class `defineVizElement` registers; `<svz-fleet>` extends it. */
 export function createVizElementClass<O extends object, D, S, E, R>(
   factory: VizSceneFactory<O, S, E, R>,
   model: VizModel<D, S, E>,
   config: VizElementConfig<O, D, R> = {},
 ): VizElementClass<O, D, S, E, R> {
   type Opts = VizOptions<R> & O;
-  const defaultIsRef = (v: unknown): v is R =>
-    typeof v === 'object' && v !== null && Object.keys(v).length > 0 && !('preventScroll' in v) && !('focusVisible' in v);
-  const isRef = config.isRef ?? defaultIsRef;
+  const isRef = config.isRef ?? ((_: unknown): _ is R => false);
   const attributes = [...COMMON_OPTION_ATTRIBUTES, ...(config.attributes ?? [])];
 
   class VizElementImpl extends ElementBase {
@@ -86,7 +84,7 @@ export function createVizElementClass<O extends object, D, S, E, R>(
 
     #data: D | undefined;
     #options: Opts = {} as Opts;
-    #viz: VizHandle<O, D, E, R, S> | undefined;
+    #viz: VizHandle<O, D, S, E, R> | undefined;
     #observer: MutationObserver | undefined;
     #refreshQueued = false;
     #addedScope = false;
@@ -232,11 +230,10 @@ export function defineVizElement<O extends object, D, S, E, R>(
   factory: VizSceneFactory<O, S, E, R>,
   model: VizModel<D, S, E>,
   config?: VizElementConfig<O, D, R>,
-  registry: CustomElementRegistry = customElements,
 ): VizElementClass<O, D, S, E, R> {
-  const existing = registry.get(tag) as unknown as VizElementClass<O, D, S, E, R> | undefined;
+  const existing = customElements.get(tag) as unknown as VizElementClass<O, D, S, E, R> | undefined;
   if (existing) return existing;
   const cls = createVizElementClass(factory, model, config);
-  registry.define(tag, cls as unknown as CustomElementConstructor);
+  customElements.define(tag, cls as unknown as CustomElementConstructor);
   return cls;
 }

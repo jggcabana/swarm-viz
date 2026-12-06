@@ -30,7 +30,7 @@ export function createVizEngine<O extends object, D, S, E, R>(
   options: VizOptions<R> & O,
   model: VizModel<D, S, E>,
   readMotionTokens: (host: HTMLElement) => MotionTokens,
-): VizHandle<O, D, E, R, S> {
+): VizHandle<O, D, S, E, R> {
   let opts = { ...options } as VizOptions<R> & O;
   const mql = typeof matchMedia === 'function' ? matchMedia(REDUCED_QUERY) : undefined;
   let prefersReduced = mql?.matches ?? false;

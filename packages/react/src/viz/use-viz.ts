@@ -16,7 +16,10 @@ const shallowEqual = (a: object | undefined, b: object | undefined): boolean => 
 };
 
 export interface UseVizOptions<O extends object, D, R> {
-  /** Data to show. While undefined the host stays named 'waiting for data' and the scene draws its empty state. */
+  /**
+   * Data to show. While it has never been given the host stays named 'waiting for data'. Going back to
+   * undefined later is ignored (the last data stays; there is no D to reset to): pass an explicit empty value.
+   */
   data?: D | undefined;
   options?: (VizOptions<R> & O) | undefined;
   /** Takes precedence over `options.onSelect`. */
@@ -34,9 +37,9 @@ export function useViz<O extends object = object, D = never, S = never, E = neve
   factory: VizSceneFactory<O, S, E, R>,
   model: VizModel<D, S, E>,
   props: UseVizOptions<O, D, R> = {},
-): VizHandle<O, D, E, R, S> {
+): VizHandle<O, D, S, E, R> {
   const { data, options } = props;
-  const vizRef = useRef<VizHandle<O, D, E, R, S> | null>(null);
+  const vizRef = useRef<VizHandle<O, D, S, E, R> | null>(null);
   const latest = useRef({ props, factory, model });
   latest.current = { props, factory, model };
   const appliedData = useRef<D | undefined>(undefined);
@@ -83,7 +86,7 @@ export function useViz<O extends object = object, D = never, S = never, E = neve
   }, [options]);
 
   return useMemo(
-    (): VizHandle<O, D, E, R, S> => ({
+    (): VizHandle<O, D, S, E, R> => ({
       setData: (d) => vizRef.current?.setData(d),
       push: (...events) => vizRef.current?.push(...events),
       setOptions: (o) => vizRef.current?.setOptions(o),

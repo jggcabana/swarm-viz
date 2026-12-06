@@ -10,9 +10,9 @@
 import type { EntityRef, FleetData, FleetEvent, FleetState, Millis } from '../model/types.js';
 
 /**
- * Type parameters (ADR 0006), in the order the Fleet-only API already used:
- * O = scene options, S = scene state, E = event, R = entity ref, D = input data. All default to the
- * Fleet types, so `VizScene`, `VizHandle<FleetOptions>` and `createViz<FleetOptions>(...)` are unchanged.
+ * Type parameters (ADR 0006): O = scene options, D = input data, S = scene state, E = event, R = entity
+ * ref, always in the order O, D, S, E, R (a list without D is O, S, E, R). All default to the Fleet types,
+ * so `VizScene`, `VizHandle<FleetOptions>` and `createViz<FleetOptions>(...)` are unchanged.
  */
 
 /**
@@ -141,7 +141,7 @@ export interface VizModel<D = FleetData, S = FleetState, E = FleetEvent> {
 }
 
 /** Imperative handle returned by createViz and exposed by every wrapper. */
-export interface VizHandle<O = object, D = FleetData, E = FleetEvent, R = EntityRef, S = FleetState> {
+export interface VizHandle<O = object, D = FleetData, S = FleetState, E = FleetEvent, R = EntityRef> {
   /** Replace all state (no motion). */
   setData(data: D): void;
   /** Reduce events into state and play them as motion cues. */
