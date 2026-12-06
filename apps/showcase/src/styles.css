@@ -13,3 +13,21 @@ body {
 .mono {
   font-family: var(--svz-font-mono);
 }
+
+/* Code highlighting (sugar-high). Every colour is a SwarmViz token, so both themes keep AA contrast.
+   The message hues carry the syntax; the state hues stay reserved for state. */
+.svz-code {
+  --sh-keyword: var(--svz-msg-work);
+  --sh-string: var(--svz-msg-status);
+  --sh-entity: var(--svz-msg-question);
+  --sh-class: var(--svz-msg-question);
+  --sh-jsxliterals: var(--svz-ink);
+  --sh-property: var(--svz-ink);
+  --sh-identifier: var(--svz-ink);
+  --sh-sign: var(--svz-ink-2);
+  --sh-comment: var(--svz-ink-2);
+  line-height: 1.6;
+}
+.svz-code .sh__token--comment {
+  font-style: italic;
+}

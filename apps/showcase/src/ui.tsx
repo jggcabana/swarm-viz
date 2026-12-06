@@ -1,3 +1,4 @@
+import { highlight } from 'sugar-high';
 import type { ButtonHTMLAttributes, ReactNode, SelectHTMLAttributes } from 'react';
 
 const box = 'border border-[var(--svz-edge-2)] bg-[var(--svz-ground-2)] text-[var(--svz-ink)] rounded-[2px]';
@@ -37,6 +38,9 @@ export function Page({ title, lead, children }: { title: string; lead: string; c
   );
 }
 
+/** A code sample, highlighted by sugar-high (which escapes its input) and coloured by `.svz-code` tokens. */
 export const Code = ({ children }: { children: string }) => (
-  <pre className={`${box} mono overflow-x-auto p-3 text-[11px]`}>{children}</pre>
+  <pre className={`${box} svz-code mono overflow-x-auto p-3 text-[11px]`}>
+    <code dangerouslySetInnerHTML={{ __html: highlight(children, { lang: 'typescript' }) }} />
+  </pre>
 );
