@@ -15,7 +15,8 @@
     "build": "npm run build --workspaces --if-present",
     "typecheck": "npm run build -w @swarmviz/core -w @swarmviz/relay -w @swarmviz/elements -w @swarmviz/react && npm run typecheck --workspaces --if-present",
     "test": "vitest run --passWithNoTests",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "api:report": "node scripts/api-report.mjs --write"
   },
   "devDependencies": {
     "@types/react": "19.3.3",

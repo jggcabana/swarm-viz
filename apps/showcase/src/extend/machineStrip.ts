@@ -35,7 +35,7 @@ const STATUS_BELOW = NAME_BELOW + STATE_BELOW + STATE_BELOW;
 
 const word = (s: string): string => s.replace('-', ' ');
 
-/** Same rule as the Fleet scene's age text (not exported by the library; see finding F5). */
+/** Same rule as the Fleet scene's age text (not exported by the library; see finding F4). */
 const age = (ms: number): string => {
   const s = Math.max(0, Math.floor(ms / 1000));
   return s < 60 ? `${s}s` : s < 3600 ? `${Math.floor(s / 60)}m` : `${Math.floor(s / 3600)}h`;
@@ -141,7 +141,7 @@ export function createMachineStrip(): VizScene {
       draw();
     },
     describe(s) {
-      // describe() gets only the state, so the stale rule needs the context captured in mount (finding F4).
+      // describe() gets only the state, so the stale rule needs the context captured in mount (finding F3).
       const rs = ctx ? rows(s, ctx) : [];
       if (rs.length === 0) return 'Machine strip: no machines.';
       const parts = rs.map((r) => `${r.m.label} ${r.visual === 'stale' ? r.meta : r.visual}, ${r.status}`);
